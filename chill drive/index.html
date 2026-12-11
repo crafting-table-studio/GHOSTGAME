@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#d9e4cb">
+  <meta name="description" content="A quiet, endless drive through changing landscapes. No ads. Just relax and play.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.json">
+  <title>Chill Drive</title>
+  <style>
+    :root { color-scheme: light; --ink:#30453f; --paper:#fffaf0; --sage:#dce7d1; --accent:#d37f67; --safe-top:env(safe-area-inset-top,0px); --safe-right:env(safe-area-inset-right,0px); --safe-bottom:env(safe-area-inset-bottom,0px); --safe-left:env(safe-area-inset-left,0px); }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { margin:0; width:100%; height:100%; height:100dvh; overflow:hidden; overscroll-behavior:none; background:#dce7d1; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+    body { font-family: ui-rounded, "Avenir Next", Avenir, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); }
+    #app { position:fixed; inset:0; width:100%; height:100%; height:100dvh; overflow:hidden; isolation:isolate; }
+    canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+    .safe { position:absolute; inset:0; padding:calc(14px + var(--safe-top)) calc(16px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(16px + var(--safe-left)); pointer-events:none; display:flex; flex-direction:column; align-items:center; }
+    .topbar { width:min(100%,760px); display:flex; justify-content:flex-end; align-items:flex-start; position:relative; z-index:2; }
+    .sound-toggle { pointer-events:auto; border:1px solid #51665a33; border-radius:999px; background:#fffaf0b8; color:#385148; min-width:46px; min-height:46px; display:grid; place-items:center; font:600 18px/1 system-ui,sans-serif; box-shadow:0 5px 22px #45573b14; backdrop-filter:blur(10px); }
+    .clock { position:absolute; top:clamp(74px,13vh,150px); left:0; right:0; text-align:center; opacity:0; transform:translateY(-9px); transition:opacity 1.2s ease,transform 1.2s ease; pointer-events:none; color:#30453f; text-shadow:0 1px 20px #fffaf0a8; }
+    .clock.visible { opacity:1; transform:translateY(0); }
+    .clock-time { font-size:clamp(48px,12vw,92px); font-weight:300; letter-spacing:.045em; line-height:1; font-variant-numeric:tabular-nums; }
+    .clock-date { margin-top:12px; font-size:clamp(13px,3.2vw,17px); letter-spacing:.12em; text-transform:uppercase; opacity:.76; }
+    .clock-hint { margin-top:13px; font-size:12px; opacity:.57; letter-spacing:.08em; }
+    .fork-hint { position:absolute; bottom:calc(94px + var(--safe-bottom)); left:50%; transform:translate(-50%,10px); opacity:0; transition:opacity .55s ease, transform .55s ease; display:flex; gap:14px; white-space:nowrap; }
+    .fork-hint.visible { opacity:1; transform:translate(-50%,0); }
+    .path-choice { pointer-events:auto; border:1px solid #f7f1e7a8; color:#fffaf0; border-radius:999px; padding:14px 22px; min-width:112px; min-height:54px; background:#30453f9c; font:600 13px/1 system-ui,sans-serif; letter-spacing:.14em; text-transform:uppercase; backdrop-filter:blur(8px); box-shadow:0 8px 28px #20352a24; }
+    .path-choice:active { background:#30453fe5; transform:scale(.97); }
+    .footer { margin-top:auto; color:#30453fa1; border:1px solid #ffffff5c; border-radius:999px; padding:8px 13px; font-size:11px; letter-spacing:.035em; background:#fffaf044; backdrop-filter:blur(5px); }
+    .welcome-backdrop { pointer-events:auto; position:absolute; inset:0; display:grid; place-items:center; padding:calc(24px + var(--safe-top)) calc(20px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(20px + var(--safe-left)); background:#263c3540; opacity:1; transition:opacity .6s ease; z-index:5; }
+    .welcome-backdrop.hidden { opacity:0; pointer-events:none; }
+    .welcome-card { width:min(100%,390px); border:1px solid #fff9; border-radius:30px; padding:28px 26px 24px; background:#fffaf0e8; box-shadow:0 26px 90px #263c3530; backdrop-filter:blur(18px); text-align:center; transform:translateY(0); transition:transform .6s cubic-bezier(.2,.75,.25,1); }
+    .welcome-backdrop.hidden .welcome-card { transform:translateY(12px); }
+    .eyebrow { color:#bc806b; text-transform:uppercase; letter-spacing:.2em; font-size:10px; font-weight:700; }
+    h1 { margin:8px 0 7px; font-size:clamp(36px,10vw,48px); line-height:1; font-weight:500; letter-spacing:-.055em; color:#30453f; }
+    .welcome-copy { margin:0 auto 22px; max-width:295px; color:#53665d; font-size:14px; line-height:1.55; }
+    .sound-prompt { margin:0 0 12px; color:#6f7f73; font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
+    .actions { display:grid; gap:10px; }
+    .action { width:100%; min-height:52px; border:0; border-radius:999px; font:600 14px system-ui,sans-serif; }
+    .action.primary { color:#fffaf0; background:#49675b; box-shadow:0 7px 18px #49675b2b; }
+    .action.secondary { color:#435a4f; background:#e8ecdf; }
+    .action:active { transform:scale(.99); }
+    .tiny-note { margin:17px 0 0; font-size:11px; color:#758379; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    @media (orientation:landscape) and (max-height:520px) {
+      .clock { top:calc(45px + var(--safe-top)); left:7%; right:auto; width:38%; text-align:left; }
+      .clock-time { font-size:clamp(38px,9vh,64px); }
+      .clock-date { font-size:12px; margin-top:6px; }
+      .clock-hint { margin-top:6px; }
+      .fork-hint { bottom:calc(58px + var(--safe-bottom)); }
+      .path-choice { min-height:44px; padding:10px 17px; }
+      .footer { font-size:10px; padding:6px 11px; }
+      .welcome-card { padding:20px 24px 18px; }
+      h1 { font-size:36px; }
+      .welcome-copy { margin-bottom:13px; }
+      .action { min-height:44px; }
+      .tiny-note { margin-top:10px; }
+    }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition-duration:.01ms!important; animation-duration:.01ms!important; } }
+  </style>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-label="Chill Drive isometric road game"></canvas>
+  <div class="safe">
+    <div class="topbar"><button id="soundToggle" class="sound-toggle" aria-label="Toggle sound" title="Toggle sound">♪</button></div>
+    <div id="clock" class="clock" aria-live="off"><div id="clockTime" class="clock-time">--:--</div><div id="clockDate" class="clock-date"></div><div class="clock-hint">tap anywhere to return to the drive</div></div>
+    <div id="forkHint" class="fork-hint" aria-label="Choose a road branch">
+      <button id="leftChoice" class="path-choice" aria-label="Choose left path">← &nbsp;Left</button>
+      <button id="rightChoice" class="path-choice" aria-label="Choose right path">Right&nbsp; →</button>
+    </div>
+    <div class="footer">Free to Play • No Ads • Relax &amp; Play</div>
+  </div>
+  <div id="welcome" class="welcome-backdrop">
+    <section class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="title">
+      <div class="eyebrow">A little room to breathe</div>
+      <h1 id="title">Chill Drive</h1>
+      <p class="welcome-copy">An endless, unhurried road through changing little worlds. Choose a fork, or let the road choose for you.</p>
+      <p class="sound-prompt">How would you like to begin?</p>
+      <div class="actions"><button id="enableSound" class="action primary">Enable Sound</button><button id="withoutSound" class="action secondary">Play Without Sound</button></div>
+      <p class="tiny-note">No crashes. No rush. Just the drive.</p>
+    </section>
+  </div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('scene'), ctx = canvas.getContext('2d', { alpha:false, desynchronized:true });
+  const clock = document.getElementById('clock'), clockTime = document.getElementById('clockTime'), clockDate = document.getElementById('clockDate');
+  const forkHint = document.getElementById('forkHint'), welcome = document.getElementById('welcome');
+  const assets = {};
+  const assetPaths = {
+    car:'./assets/chilldrive/car.webp', fork:'./assets/chilldrive/fork.webp', vegetation:'./assets/chilldrive/vegetation-atlas.webp', weather:'./assets/chilldrive/weather-atlas.webp',
+    pine:'./assets/chilldrive/landscape-pine.webp', autumn:'./assets/chilldrive/landscape-autumn.webp', desert:'./assets/chilldrive/landscape-desert.webp', snow:'./assets/chilldrive/landscape-snow.webp'
+  };
+  for (const [key,src] of Object.entries(assetPaths)) { const img=new Image(); img.src=src; img.onload=()=>assets[key]=img; }
+  const biomes=[{name:'Pine & blossom',key:'pine',weather:3,tint:'#f4e6c5'},{name:'Autumn meadow',key:'autumn',weather:1,tint:'#edcf9e'},{name:'Desert dawn',key:'desert',weather:3,tint:'#f5d3a8'},{name:'Quiet snowfall',key:'snow',weather:2,tint:'#cfdee1'}];
+  const surfaces=['asphalt','stone','wood','bump'];
+  const state={w:0,h:0,dpr:1,t:0,lastInput:performance.now(),idle:0,forkIn:9,forkProgress:0,forkActive:false,forkChoice:0,turns:0,biome:0,surface:0,carSide:0,carTarget:0,roadWave:0,clockVisible:0,surfaceTime:0,particles:[],weatherTick:0,paused:false,sound:false,audio:null,started:false,notice:0};
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, ease=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t)};
+  function fit(){ const dpr=Math.min(window.devicePixelRatio||1,2.5); state.dpr=dpr; state.w=Math.max(1,innerWidth); state.h=Math.max(1,innerHeight); canvas.width=Math.round(state.w*dpr); canvas.height=Math.round(state.h*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); }
+  addEventListener('resize',fit,{passive:true}); addEventListener('orientationchange',fit,{passive:true}); fit();
+  function setClock(){ const now=new Date(); clockTime.textContent=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',hour12:false}).format(now); clockDate.textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(now); }
+  setClock(); setInterval(setClock,1000);
+  function unlockAudio(){ try { if(!state.audio){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return; const a=new AC(); const out=a.createGain(); out.gain.value=.32; out.connect(a.destination); const low=a.createOscillator(), lowGain=a.createGain(); low.type='sine'; low.frequency.value=110; lowGain.gain.value=.045; low.connect(lowGain).connect(out); const mid=a.createOscillator(), midGain=a.createGain(); mid.type='sine'; mid.frequency.value=164.81; midGain.gain.value=.017; mid.connect(midGain).connect(out); const buffer=a.createBuffer(1,a.sampleRate*2,a.sampleRate), data=buffer.getChannelData(0); let prev=0; for(let i=0;i<data.length;i++){const white=Math.random()*2-1; prev=(prev+0.018*white)/1.018; data[i]=prev*3.5;} const noise=a.createBufferSource(), filter=a.createBiquadFilter(), noiseGain=a.createGain(); noise.buffer=buffer; noise.loop=true; filter.type='lowpass'; filter.frequency.value=380; noiseGain.gain.value=.09; noise.connect(filter).connect(noiseGain).connect(out); low.start(); mid.start(); noise.start(); state.audio={ctx:a,out,low,mid,noise,noiseGain}; } state.audio.ctx.resume(); state.sound=true; document.getElementById('soundToggle').textContent='♫'; }catch(e){state.sound=false;} }
+  function muteAudio(){ if(state.audio){ state.audio.ctx.suspend(); } state.sound=false; document.getElementById('soundToggle').textContent='♪'; }
+  function start(withSound){ if(state.started)return; state.started=true; if(withSound)unlockAudio(); else muteAudio(); welcome.classList.add('hidden'); state.lastInput=performance.now(); }
+  document.getElementById('enableSound').addEventListener('click',()=>start(true)); document.getElementById('withoutSound').addEventListener('click',()=>start(false));
+  document.getElementById('soundToggle').addEventListener('click',e=>{ e.stopPropagation(); if(state.sound)muteAudio(); else unlockAudio(); touch(); });
+  function touch(){ state.lastInput=performance.now(); state.idle=0; }
+  function choose(dir){ if(!state.started){start(false);return;} touch(); if(!state.forkActive)return; state.forkChoice=dir; state.carTarget=dir; state.forkActive=false; forkHint.classList.remove('visible'); state.turns++; state.biome=(state.biome+1)%biomes.length; state.surface=(state.surface+1)%surfaces.length; state.surfaceTime=0; state.notice=0.7; state.forkIn=10+Math.random()*4; }
+  document.getElementById('leftChoice').addEventListener('click',e=>{e.stopPropagation();choose(-1)}); document.getElementById('rightChoice').addEventListener('click',e=>{e.stopPropagation();choose(1)});
+  let pointer=null;
+  function handleDown(e){ if(welcome.classList.contains('hidden')===false)return; if(e.target.closest&&e.target.closest('button'))return; pointer={x:e.clientX,y:e.clientY,id:e.pointerId}; touch(); }
+  function handleUp(e){ if(!pointer||pointer.id!==e.pointerId)return; const dx=e.clientX-pointer.x, dy=e.clientY-pointer.y; if(state.forkActive){const swiped=Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy);choose(swiped?(dx<0?-1:1):(e.clientX<state.w/2?-1:1));} pointer=null; touch(); }
+  canvas.addEventListener('pointerdown',handleDown); canvas.addEventListener('pointerup',handleUp); canvas.addEventListener('pointercancel',()=>pointer=null);
+  document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')choose(-1);else if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')choose(1);else if(e.key===' '){touch();}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){state.paused=true;if(state.audio)state.audio.ctx.suspend();}else{state.paused=false;if(state.sound&&state.audio)state.audio.ctx.resume();touch();}});
+  const colors=[['#5d7160','#344a40','#f0ead8'],['#806750','#4e5346','#f2e0bd'],['#927354','#5b5748','#f3dfbd'],['#64777a','#3e5557','#e9ece2']];
+  function bg(){ const b=biomes[state.biome], img=assets[b.key]; if(img){ const scale=Math.max(state.w/img.width,state.h/img.height); const iw=img.width*scale,ih=img.height*scale; ctx.drawImage(img,(state.w-iw)/2,(state.h-ih)/2,iw,ih); } else {const g=ctx.createLinearGradient(0,0,0,state.h);g.addColorStop(0,'#f3e3c9');g.addColorStop(.5,'#e2e8d4');g.addColorStop(1,'#c9d7bd');ctx.fillStyle=g;ctx.fillRect(0,0,state.w,state.h);} ctx.fillStyle=b.tint+'20';ctx.fillRect(0,0,state.w,state.h); }
+  function roadCenter(y){ const p=y/state.h; const mid=state.w*.5; const wave=Math.sin(state.t*.18+p*4.2)*state.w*.075 + Math.sin(state.t*.07+p*2.6)*state.w*.035; const turn=state.carSide*state.w*.055*ease(.35,.95,p); return mid+wave+turn; }
+  function roadWidth(y){ const p=clamp((y-state.h*.23)/(state.h*.9),0,1); return lerp(Math.max(52,state.w*.085),Math.min(430,state.w*.78),Math.pow(p,.9)); }
+  function roadLayer(){ const top=state.h*.22, bottom=state.h*1.08, n=34, left=[],right=[],shL=[],shR=[]; for(let i=0;i<=n;i++){const y=lerp(top,bottom,i/n),c=roadCenter(y),w=roadWidth(y);left.push([c-w*.5,y]);right.push([c+w*.5,y]);shL.push([c-w*.59,y]);shR.push([c+w*.59,y]);} const poly=(a,b)=>{ctx.beginPath();ctx.moveTo(...a[0]);for(let i=1;i<a.length;i++)ctx.lineTo(...a[i]);for(let i=b.length-1;i>=0;i--)ctx.lineTo(...b[i]);ctx.closePath();}; poly(shL,shR);ctx.fillStyle='#66765d';ctx.fill();poly(left,right);ctx.fillStyle=biomes[state.biome].key==='snow'?'#718181':'#535454';ctx.fill();
+    ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#eee4cf';ctx.lineWidth=4;ctx.beginPath();left.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.beginPath();right.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+    const surf=surfaces[state.surface]; if(surf==='stone'||surf==='wood'){ctx.save();ctx.globalAlpha=.19;ctx.strokeStyle=surf==='wood'?'#f6d59b':'#ddd2bb';for(let y=top+((state.t*90)%44);y<bottom;y+=Math.max(13,42*y/state.h)){let c=roadCenter(y),w=roadWidth(y);ctx.lineWidth=Math.max(.7,1.4*y/state.h);ctx.beginPath();ctx.moveTo(c-w*.46,y);ctx.lineTo(c+w*.46,y);ctx.stroke();}ctx.restore();}
+    if(surf==='bump'){const y=state.h*.68+Math.sin(state.t)*5;ctx.save();ctx.globalAlpha=.27;ctx.strokeStyle='#e8d8b8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(roadCenter(y)-roadWidth(y)*.4,y);ctx.quadraticCurveTo(roadCenter(y),y-7,roadCenter(y)+roadWidth(y)*.4,y);ctx.stroke();ctx.restore();}
+    ctx.save();ctx.strokeStyle='#f5eddb99';for(let i=0;i<10;i++){const p=((i/10)+(state.t*.085)%1)%1;const y=lerp(top,bottom,p);const c=roadCenter(y),w=roadWidth(y);ctx.lineWidth=Math.max(1,4*p);ctx.setLineDash([Math.max(2,13*p),Math.max(3,18*p)]);ctx.lineDashOffset=-state.t*40;ctx.beginPath();ctx.moveTo(c,y);ctx.lineTo(c,y+Math.max(4,28*p));ctx.stroke();}ctx.setLineDash([]);ctx.restore();
+  }
+  function drawFork(){ if(!state.forkActive)return; const p=state.forkProgress, y=lerp(state.h*.29,state.h*.57,ease(0,1,p)), c=roadCenter(y), scale=lerp(.18,.72,ease(0,1,p)); const img=assets.fork; if(img){ctx.save();ctx.globalAlpha=.28+.36*Math.sin(state.t*2);ctx.drawImage(img,c-state.w*.31*scale,y-state.h*.12*scale,state.w*.62*scale,state.h*.24*scale);ctx.restore();} ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#595b55';ctx.lineWidth=Math.max(5,roadWidth(y)*.18);ctx.beginPath();ctx.moveTo(c,y+state.h*.07*scale);ctx.bezierCurveTo(c,y,c-state.w*.12*scale,y-state.h*.03*scale,c-state.w*.2*scale,y-state.h*.1*scale);ctx.moveTo(c,y);ctx.bezierCurveTo(c,y,c+state.w*.12*scale,y-state.h*.03*scale,c+state.w*.2*scale,y-state.h*.1*scale);ctx.stroke();ctx.strokeStyle='#f1e5cb';ctx.lineWidth=Math.max(1,roadWidth(y)*.02);ctx.beginPath();ctx.moveTo(c,y+state.h*.07*scale);ctx.bezierCurveTo(c,y,c-state.w*.12*scale,y-state.h*.03*scale,c-state.w*.2*scale,y-state.h*.1*scale);ctx.moveTo(c,y);ctx.bezierCurveTo(c,y,c+state.w*.12*scale,y-state.h*.03*scale,c+state.w*.2*scale,y-state.h*.1*scale);ctx.stroke();ctx.restore(); }
+  function drawSprites(){ const atlas=assets.vegetation;if(!atlas)return; const cw=atlas.width/3,ch=atlas.height/2; const ids=state.biome===0?[0,1,4]:state.biome===1?[2,4,5]:state.biome===2?[3,3,4]:[0,5,4]; const count=8; for(let i=0;i<count;i++){const y=state.h*.29+((i/count*state.h*.92+state.t*38)%(state.h*.72));const side=i%2?-1:1;const p=y/state.h;const x=roadCenter(y)+side*(roadWidth(y)*.74+state.w*.035);const s=lerp(.18,.66,p);const id=ids[i%ids.length],sx=(id%3)*cw,sy=Math.floor(id/3)*ch;ctx.drawImage(atlas,sx,sy,cw,ch,x-40*s,y-58*s,80*s,100*s);} }
+  function spawnWeather(){state.weatherTick+=1;for(let i=0;i<18;i++)state.particles.push({x:Math.random()*state.w,y:Math.random()*state.h,vx:(Math.random()-.5)*16,vy:16+Math.random()*25,a:.15+Math.random()*.38,s:2+Math.random()*8,life:4+Math.random()*7});}
+  function drawWeather(dt){const b=biomes[state.biome],atlas=assets.weather;if(state.weatherTick===0)spawnWeather();let type=b.weather;if(state.biome!==3&&Math.sin(state.t/42)>.55)type=0;for(let i=state.particles.length-1;i>=0;i--){const p=state.particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.y>state.h+20||p.life<=0){p.y=-15;p.x=Math.random()*state.w;p.life=3+Math.random()*5;}if(atlas){const cw=atlas.width/2,ch=atlas.height/2,sx=(type%2)*cw,sy=Math.floor(type/2)*ch;const size=type===0?Math.max(8,p.s):Math.max(10,p.s*1.7);ctx.globalAlpha=p.a;ctx.drawImage(atlas,sx,sy,cw,ch,p.x,p.y,size,size);}else{ctx.globalAlpha=p.a;ctx.fillStyle='#fff9';ctx.beginPath();ctx.arc(p.x,p.y,p.s*.35,0,Math.PI*2);ctx.fill();}}ctx.globalAlpha=1;}
+  function drawCar(){const y=state.h*(state.h>state.w? .75:.7),bounce=surfaces[state.surface]==='bump'?Math.abs(Math.sin(state.t*4))*5:Math.sin(state.t*1.8)*2;const x=roadCenter(y)+state.carSide*roadWidth(y)*.16;const w=clamp(state.w*.2,72,150),h=w*.77;ctx.save();ctx.globalAlpha=.22;ctx.fillStyle='#14231d';ctx.beginPath();ctx.ellipse(x,y+h*.24,w*.36,h*.24,0,0,Math.PI*2);ctx.fill();ctx.restore();if(assets.car){ctx.drawImage(assets.car,x-w/2,y-h/2-bounce,w,h);}else{ctx.fillStyle='#cf8067';ctx.beginPath();ctx.roundRect(x-w*.3,y-h*.42,w*.6,h*.85,18);ctx.fill();}}
+  function loop(now){if(!state.tPrev)state.tPrev=now;const dt=Math.min(.04,(now-state.tPrev)/1000);state.tPrev=now;if(!state.paused){state.t+=dt;state.surfaceTime+=dt;if(state.started){state.idle=(now-state.lastInput)/1000;const target=state.idle>4?1:0;state.clockVisible=lerp(state.clockVisible,target,1-Math.exp(-dt*1.2));clock.classList.toggle('visible',state.clockVisible>.02);if(state.clockVisible<.01)clock.classList.remove('visible');state.forkIn-=dt;if(!state.forkActive&&state.forkIn<=0){state.forkActive=true;state.forkProgress=0;state.forkChoice=0;forkHint.classList.add('visible');}if(state.forkActive){state.forkProgress+=dt/3.9;if(state.forkProgress>=1){choose(Math.random()<.5?-1:1);}}state.carSide=lerp(state.carSide,state.carTarget,1-Math.exp(-dt*1.6));state.carTarget*=Math.exp(-dt*.45);} }
+    ctx.setTransform(state.dpr,0,0,state.dpr,0,0);bg();drawSprites();roadLayer();drawFork();drawWeather(dt);drawCar();requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  if('serviceWorker' in navigator && location.protocol!=='file:') addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));
+})();
+</script>
+</body>
+</html>

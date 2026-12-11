@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Chill Drive",
+  "short_name": "Chill Drive",
+  "description": "A quiet, endless drive through changing landscapes. No ads. Just relax and play.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#dce7d1",
+  "theme_color": "#d9e4cb",
+  "icons": [
+    {
+      "src": "./assets/chilldrive/car.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}
