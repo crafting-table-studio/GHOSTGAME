@@ -1,0 +1,2852 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>CHILL POOLS</title>
+    <meta
+      name="description"
+      content="An unhurried walk through quiet tiled spaces — a peaceful 3D first-person liminal poolrooms exploration game."
+    />
+    <meta property="og:title" content="CHILL POOLS" />
+    <meta
+      property="og:description"
+      content="An unhurried walk through quiet tiled spaces — a peaceful 3D first-person liminal poolrooms exploration game."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-cream: #f6f4ee;
+        --bg-mist: #7e9491;
+        --ink-deep: #162321;
+        --ink-muted: #3c4e4b;
+        --teal-accent: #244644;
+        --teal-hover: #193432;
+        --surface-overlay: rgba(246, 244, 238, 0.92);
+        --surface-hud: rgba(246, 244, 238, 0.86);
+        --border-hairline: rgba(22, 35, 33, 0.16);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: var(--bg-mist);
+        color: var(--ink-deep);
+        font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        overscroll-behavior: none;
+      }
+
+      #viewport {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      #viewport canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+
+      /* Top-left unobtrusive seed readout (static clean typography, no pill box) */
+      .seed-display {
+        position: fixed;
+        top: max(22px, calc(env(safe-area-inset-top) + 10px));
+        left: max(18px, env(safe-area-inset-left));
+        z-index: 20;
+        font-size: 13px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.06em;
+        color: rgba(22, 35, 33, 0.72);
+        text-shadow: 0 1px 6px rgba(246, 244, 238, 0.72);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .seed-display.visible {
+        opacity: 1;
+      }
+
+      /* Top-right minimal utility controls */
+      .hud-top-right {
+        position: fixed;
+        top: max(16px, env(safe-area-inset-top));
+        right: max(16px, env(safe-area-inset-right));
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .hud-top-right.visible {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .hud-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 42px;
+        padding: 0 14px;
+        border: 1px solid var(--border-hairline);
+        border-radius: 8px;
+        background: var(--surface-hud);
+        color: var(--ink-deep);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+      }
+
+      .hud-btn:hover {
+        background: #ffffff;
+        border-color: rgba(22, 35, 33, 0.28);
+      }
+
+      .hud-btn:active {
+        transform: scale(0.97);
+      }
+
+      .hud-btn:focus-visible,
+      .btn-primary:focus-visible,
+      .btn-secondary:focus-visible {
+        outline: 2px solid var(--teal-accent);
+        outline-offset: 2px;
+      }
+
+      .hud-btn svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+      }
+
+      /* Subtle desktop controls hint */
+      .control-hint {
+        position: fixed;
+        bottom: max(20px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 15;
+        padding: 8px 16px;
+        border-radius: 8px;
+        background: rgba(246, 244, 238, 0.82);
+        border: 1px solid rgba(22, 35, 33, 0.12);
+        color: var(--ink-muted);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        pointer-events: none;
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.45s ease;
+      }
+
+      .control-hint.visible {
+        opacity: 1;
+      }
+
+      /* Start Screen Overlay */
+      .start-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: radial-gradient(
+          circle at 50% 45%,
+          rgba(126, 148, 145, 0.36) 0%,
+          rgba(56, 80, 77, 0.72) 100%
+        );
+        transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .start-overlay.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .start-card {
+        width: 100%;
+        max-width: 440px;
+        padding: 40px 34px 34px;
+        border-radius: 12px;
+        background: var(--surface-overlay);
+        border: 1px solid rgba(22, 35, 33, 0.14);
+        box-shadow: 0 24px 64px rgba(18, 34, 32, 0.18);
+        text-align: center;
+      }
+
+      .start-title {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: clamp(2.5rem, 6vw, 3.25rem);
+        font-weight: 500;
+        line-height: 1.05;
+        letter-spacing: 0.14em;
+        color: var(--ink-deep);
+        margin-bottom: 12px;
+      }
+
+      .start-subtitle {
+        font-size: 15px;
+        line-height: 1.55;
+        color: var(--ink-muted);
+        margin-bottom: 30px;
+        text-wrap: balance;
+      }
+
+      .start-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .btn-primary,
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 48px;
+        padding: 12px 22px;
+        border-radius: 8px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+      }
+
+      .btn-primary {
+        border: 1px solid transparent;
+        background: var(--teal-accent);
+        color: #f6f4ee;
+      }
+
+      .btn-primary:hover {
+        background: var(--teal-hover);
+      }
+
+      .btn-secondary {
+        border: 1px solid rgba(22, 35, 33, 0.2);
+        background: rgba(255, 255, 255, 0.56);
+        color: var(--ink-deep);
+      }
+
+      .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.85);
+        border-color: rgba(22, 35, 33, 0.32);
+      }
+
+      .btn-primary:active,
+      .btn-secondary:active {
+        transform: scale(0.985);
+      }
+
+      .btn-export {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 18px;
+        border-radius: 8px;
+        border: 1px dashed rgba(22, 35, 33, 0.22);
+        background: transparent;
+        color: var(--ink-muted);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        cursor: pointer;
+        transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+      }
+
+      .btn-export:hover {
+        background: rgba(255, 255, 255, 0.55);
+        border-color: rgba(22, 35, 33, 0.36);
+        color: var(--ink-deep);
+      }
+
+      .btn-export:active {
+        transform: scale(0.985);
+      }
+
+      .btn-export:focus-visible {
+        outline: 2px solid var(--teal-accent);
+        outline-offset: 2px;
+      }
+
+      .btn-export svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+
+      .export-status {
+        min-height: 16px;
+        margin-top: 8px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--teal-accent);
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+
+      .export-status.visible {
+        opacity: 1;
+      }
+
+      .start-footnote {
+        margin-top: 14px;
+        font-size: 12px;
+        color: var(--ink-muted);
+        letter-spacing: 0.01em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Mobile Virtual Thumbstick */
+      .touch-zone-left {
+        position: fixed;
+        left: 0;
+        bottom: 0;
+        width: 48%;
+        height: 62%;
+        z-index: 10;
+        pointer-events: none;
+      }
+
+      .touch-zone-right {
+        position: fixed;
+        right: 0;
+        top: 0;
+        width: 52%;
+        height: 100%;
+        z-index: 9;
+        pointer-events: none;
+      }
+
+      body.touch-active .touch-zone-left,
+      body.touch-active .touch-zone-right {
+        pointer-events: auto;
+      }
+
+      .joystick-base {
+        position: fixed;
+        width: 112px;
+        height: 112px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(22, 35, 33, 0.26);
+        background: rgba(246, 244, 238, 0.34);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 16;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      body.touch-active.playing .joystick-base.idle-visible {
+        opacity: 0.68;
+      }
+
+      body.touch-active.playing .joystick-base.active {
+        opacity: 1;
+        background: rgba(246, 244, 238, 0.52);
+        border-color: rgba(36, 70, 68, 0.54);
+      }
+
+      .joystick-knob {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: rgba(36, 70, 68, 0.8);
+        border: 1.5px solid rgba(246, 244, 238, 0.88);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+
+      .touch-look-prompt {
+        position: fixed;
+        right: max(22px, env(safe-area-inset-right));
+        bottom: max(28px, env(safe-area-inset-bottom));
+        z-index: 12;
+        font-size: 11px;
+        font-weight: 500;
+        color: rgba(22, 35, 33, 0.62);
+        letter-spacing: 0.03em;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+      }
+
+      body.touch-active.playing .touch-look-prompt.visible {
+        opacity: 1;
+      }
+
+      /* WebGL fallback error message */
+      .webgl-fallback {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: var(--bg-cream);
+        color: var(--ink-deep);
+        text-align: center;
+      }
+
+      .webgl-fallback.visible {
+        display: flex;
+      }
+
+      @media (max-width: 600px) {
+        .start-card {
+          padding: 32px 22px 26px;
+        }
+        .hud-btn span.btn-label {
+          display: none;
+        }
+        .hud-btn {
+          min-width: 44px;
+          min-height: 44px;
+          padding: 0 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="viewport" aria-label="3D poolrooms exploration viewport"></div>
+
+    <!-- Unobtrusive top-left world seed code -->
+    <div class="seed-display" id="seedDisplay" aria-label="World seed">#00000</div>
+
+    <!-- Top-right minimal utility controls -->
+    <div class="hud-top-right" id="hudTopRight">
+      <button type="button" class="hud-btn" id="newSeedBtn" aria-label="Generate new world seed" title="New Seed">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+          <circle cx="8.5" cy="8.5" r="1"></circle>
+          <circle cx="15.5" cy="8.5" r="1"></circle>
+          <circle cx="12" cy="12" r="1"></circle>
+          <circle cx="8.5" cy="15.5" r="1"></circle>
+          <circle cx="15.5" cy="15.5" r="1"></circle>
+        </svg>
+        <span class="btn-label">New Seed</span>
+      </button>
+      <button type="button" class="hud-btn" id="muteBtn" aria-label="Toggle sound">
+        <svg id="iconSoundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="iconSoundOff" style="display: none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="22" y1="9" x2="16" y2="15"></line>
+          <line x1="16" y1="9" x2="22" y2="15"></line>
+        </svg>
+        <span class="btn-label" id="muteLabel">Sound On</span>
+      </button>
+      <button type="button" class="hud-btn" id="resetBtn" aria-label="Reset position">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span class="btn-label">Reset</span>
+      </button>
+    </div>
+
+    <div class="control-hint" id="controlHint">
+      Click viewport to look · WASD / Arrows to walk · Esc to release cursor
+    </div>
+
+    <!-- Touch controls -->
+    <div class="touch-zone-left" id="touchZoneLeft"></div>
+    <div class="touch-zone-right" id="touchZoneRight"></div>
+    <div class="joystick-base idle-visible" id="joystickBase">
+      <div class="joystick-knob" id="joystickKnob"></div>
+    </div>
+    <div class="touch-look-prompt" id="touchLookPrompt">Drag right side to look</div>
+
+    <!-- Start Screen Overlay -->
+    <div class="start-overlay" id="startOverlay" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
+      <div class="start-card">
+        <h1 class="start-title" id="gameTitle">CHILL POOLS</h1>
+        <p class="start-subtitle">An unhurried walk through quiet tiled spaces</p>
+        <div class="start-actions">
+          <button type="button" class="btn-primary" id="btnEnableSound">Enable Sound</button>
+          <button type="button" class="btn-secondary" id="btnNoSound">Play Without Sound</button>
+          <button type="button" class="btn-export" id="btnExportHtml">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Export Standalone HTML</span>
+          </button>
+        </div>
+        <div class="export-status" id="exportStatus" role="status" aria-live="polite"></div>
+        <p class="start-footnote" id="startFootnote">
+          WASD + Mouse on desktop · Touch thumbstick &amp; drag on mobile
+        </p>
+      </div>
+    </div>
+
+    <div class="webgl-fallback" id="webglFallback">
+      <div>
+        <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 2rem; margin-bottom: 8px;">CHILL POOLS</h2>
+        <p style="font-size: 14px; color: #4b5d5a;">WebGL 2 is required to render the 3D poolrooms environment.</p>
+      </div>
+    </div>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+
+      // =========================================================================
+      // 1. RENDERER & SOFTWARE-WEBGL GUARD
+      // =========================================================================
+      const viewportEl = document.getElementById("viewport");
+      const webglFallbackEl = document.getElementById("webglFallback");
+
+      const isSoftwareGl = (() => {
+        try {
+          const probe = document.createElement("canvas");
+          const gl = probe.getContext("webgl2") || probe.getContext("webgl");
+          if (!gl) return true;
+          const ext = gl.getExtension("WEBGL_debug_renderer_info");
+          const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+          const gpu = String(gl.getParameter(param) || "");
+          gl.getExtension("WEBGL_lose_context")?.loseContext();
+          return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+        } catch {
+          return true;
+        }
+      })();
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: !isSoftwareGl,
+          powerPreference: "high-performance",
+        });
+      } catch {
+        webglFallbackEl.classList.add("visible");
+        throw new Error("WebGL unavailable");
+      }
+
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.88;
+      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = !isSoftwareGl;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      viewportEl.appendChild(renderer.domElement);
+
+      renderer.domElement.addEventListener("webglcontextlost", (e) => {
+        e.preventDefault();
+      });
+
+      // =========================================================================
+      // 2. SCENE, CAMERA, FOG & PROCEDURAL ENVIRONMENT MAP
+      // =========================================================================
+      // Calm hazy slate-teal mist so distant corridors dissolve without white glare
+      const FOG_COLOR = 0x7e9491;
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(FOG_COLOR);
+      scene.fog = new THREE.FogExp2(FOG_COLOR, 0.029);
+
+      const camera = new THREE.PerspectiveCamera(
+        68,
+        window.innerWidth / window.innerHeight,
+        0.08,
+        92
+      );
+      camera.rotation.order = "YXZ";
+
+      // Procedural moody poolroom environment map for crisp metallic & water reflections
+      (function buildPoolEnvironmentMap() {
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x5b706d);
+
+        const skyDome = new THREE.Mesh(
+          new THREE.BoxGeometry(24, 12, 24),
+          new THREE.MeshBasicMaterial({ color: 0x697d7a, side: THREE.BackSide })
+        );
+        envScene.add(skyDome);
+
+        const panelMat = new THREE.MeshBasicMaterial({ color: 0xf4ede0 });
+        for (let x = -6; x <= 6; x += 6) {
+          for (let z = -6; z <= 6; z += 6) {
+            const panel = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 2.0), panelMat);
+            panel.position.set(x, 5.8, z);
+            panel.rotation.x = Math.PI / 2;
+            envScene.add(panel);
+          }
+        }
+
+        const waterBounce = new THREE.Mesh(
+          new THREE.PlaneGeometry(24, 24),
+          new THREE.MeshBasicMaterial({ color: 0x162f2d })
+        );
+        waterBounce.position.y = -5.8;
+        waterBounce.rotation.x = -Math.PI / 2;
+        envScene.add(waterBounce);
+
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(envScene, 0.055).texture;
+        pmrem.dispose();
+        skyDome.geometry.dispose();
+        skyDome.material.dispose();
+        panelMat.dispose();
+        waterBounce.geometry.dispose();
+        waterBounce.material.dispose();
+      })();
+
+      // =========================================================================
+      // 3. PROCEDURAL TEXTURES (CRISP IVORY CERAMIC TILES & WATER RIPPLES)
+      // =========================================================================
+      const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
+
+      function createTileTextures() {
+        const size = 512;
+        const cells = 8; // 8x8 tiles per 2m x 2m repeat => 25cm architectural tiles
+        const cellPx = size / cells;
+        const groutPx = 2;
+
+        const colorCanvas = document.createElement("canvas");
+        colorCanvas.width = size;
+        colorCanvas.height = size;
+        const cctx = colorCanvas.getContext("2d");
+
+        const roughCanvas = document.createElement("canvas");
+        roughCanvas.width = size;
+        roughCanvas.height = size;
+        const rctx = roughCanvas.getContext("2d");
+
+        const normCanvas = document.createElement("canvas");
+        normCanvas.width = size;
+        normCanvas.height = size;
+        const nctx = normCanvas.getContext("2d");
+
+        // Thin subtle grout (#cfd2ce)
+        cctx.fillStyle = "#cfd2ce";
+        cctx.fillRect(0, 0, size, size);
+
+        // Matte porous grout roughness
+        rctx.fillStyle = "rgb(218, 218, 218)";
+        rctx.fillRect(0, 0, size, size);
+
+        nctx.fillStyle = "rgb(128, 128, 255)";
+        nctx.fillRect(0, 0, size, size);
+
+        let seed = 4219;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+
+        for (let gy = 0; gy < cells; gy++) {
+          for (let gx = 0; gx < cells; gx++) {
+            const x = gx * cellPx + groutPx * 0.5;
+            const y = gy * cellPx + groutPx * 0.5;
+            const w = cellPx - groutPx;
+            const h = cellPx - groutPx;
+
+            // Crisp warm-white / ivory ceramic (#f6f4ee -> 246, 244, 238)
+            const shift = (rand() - 0.5) * 6;
+            const r = Math.min(252, Math.round(246 + shift));
+            const g = Math.min(250, Math.round(244 + shift));
+            const b = Math.min(246, Math.round(238 + shift * 0.9));
+            cctx.fillStyle = `rgb(${r},${g},${b})`;
+            cctx.fillRect(x, y, w, h);
+
+            // Subtle fired ceramic bevel highlights
+            cctx.fillStyle = "rgba(255,255,255,0.28)";
+            cctx.fillRect(x, y, w, 1.5);
+            cctx.fillRect(x, y, 1.5, h);
+            cctx.fillStyle = "rgba(182,186,180,0.2)";
+            cctx.fillRect(x, y + h - 1.5, w, 1.5);
+            cctx.fillRect(x + w - 1.5, y, 1.5, h);
+
+            // Slight glossy ceramic glaze sheen (~0.15 - 0.22 roughness)
+            const roughVal = Math.round(38 + rand() * 18);
+            rctx.fillStyle = `rgb(${roughVal},${roughVal},${roughVal})`;
+            rctx.fillRect(x, y, w, h);
+
+            // Crisp bevel normals around each ceramic tile
+            nctx.fillStyle = "rgb(128, 150, 248)";
+            nctx.fillRect(x, y, w, 2);
+            nctx.fillStyle = "rgb(128, 106, 248)";
+            nctx.fillRect(x, y + h - 2, w, 2);
+            nctx.fillStyle = "rgb(106, 128, 248)";
+            nctx.fillRect(x, y, 2, h);
+            nctx.fillStyle = "rgb(150, 128, 248)";
+            nctx.fillRect(x + w - 2, y, 2, h);
+          }
+        }
+
+        const makeTex = (canvas, isColor) => {
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.anisotropy = maxAniso;
+          if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+          return tex;
+        };
+
+        return {
+          map: makeTex(colorCanvas, true),
+          roughnessMap: makeTex(roughCanvas, false),
+          normalMap: makeTex(normCanvas, false),
+        };
+      }
+
+      function createUnderwaterTileTexture() {
+        const size = 512;
+        const cells = 8;
+        const cellPx = size / cells;
+        const groutPx = 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#315350";
+        ctx.fillRect(0, 0, size, size);
+
+        let seed = 8821;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+
+        for (let gy = 0; gy < cells; gy++) {
+          for (let gx = 0; gx < cells; gx++) {
+            const x = gx * cellPx + groutPx * 0.5;
+            const y = gy * cellPx + groutPx * 0.5;
+            const w = cellPx - groutPx;
+            const h = cellPx - groutPx;
+            const shift = (rand() - 0.5) * 9;
+            ctx.fillStyle = `rgb(${Math.round(84 + shift)}, ${Math.round(126 + shift)}, ${Math.round(122 + shift)})`;
+            ctx.fillRect(x, y, w, h);
+          }
+        }
+
+        // Subtle organic underwater caustic filaments
+        ctx.strokeStyle = "rgba(182, 228, 222, 0.12)";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 16; i++) {
+          ctx.beginPath();
+          const y0 = (i / 16) * size;
+          for (let x = 0; x <= size; x += 16) {
+            const y = y0 + Math.sin((x / size) * Math.PI * 4 + i * 0.9) * 14;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = maxAniso;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      function createWaterNormalTexture() {
+        const size = 256;
+        const data = new Uint8Array(size * size * 4);
+
+        const heightAt = (u, v) => {
+          const a = u * Math.PI * 2;
+          const b = v * Math.PI * 2;
+          return (
+            Math.sin(a * 2 + b * 1) * 0.35 +
+            Math.cos(a * 3 - b * 2) * 0.25 +
+            Math.sin(a * 5 + b * 4) * 0.14 +
+            Math.cos(a * 7 - b * 6) * 0.08
+          );
+        };
+
+        const eps = 1 / size;
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const u = x / size;
+            const v = y / size;
+            const dx = (heightAt(u + eps, v) - heightAt(u - eps, v)) * 2.1;
+            const dy = (heightAt(u, v + eps) - heightAt(u, v - eps)) * 2.1;
+            const nx = -dx;
+            const ny = -dy;
+            const nz = 1.0;
+            const len = Math.hypot(nx, ny, nz);
+
+            const idx = (y * size + x) * 4;
+            data[idx] = Math.round(((nx / len) * 0.5 + 0.5) * 255);
+            data[idx + 1] = Math.round(((ny / len) * 0.5 + 0.5) * 255);
+            data[idx + 2] = Math.round(((nz / len) * 0.5 + 0.5) * 255);
+            data[idx + 3] = 255;
+          }
+        }
+
+        const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      const tileTex = createTileTextures();
+      const underwaterTileTex = createUnderwaterTileTexture();
+      const waterNormalTexA = createWaterNormalTexture();
+
+      // =========================================================================
+      // 4. PBR MATERIALS
+      // =========================================================================
+      const TILE_WORLD_UNIT = 2.0; // 1 repeat = 2m
+
+      const baseTileMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: tileTex.map,
+        roughnessMap: tileTex.roughnessMap,
+        normalMap: tileTex.normalMap,
+        normalScale: new THREE.Vector2(0.45, 0.45),
+        roughness: 1.0,
+        metalness: 0.04,
+        envMapIntensity: 0.25,
+      });
+
+      const copingTileMaterial = new THREE.MeshStandardMaterial({
+        color: 0xedeae2,
+        map: tileTex.map,
+        roughnessMap: tileTex.roughnessMap,
+        normalMap: tileTex.normalMap,
+        normalScale: new THREE.Vector2(0.4, 0.4),
+        roughness: 0.92,
+        metalness: 0.05,
+        envMapIntensity: 0.28,
+      });
+
+      const underwaterTileMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: underwaterTileTex,
+        normalMap: tileTex.normalMap,
+        normalScale: new THREE.Vector2(0.36, 0.36),
+        roughness: 0.28,
+        metalness: 0.04,
+        envMapIntensity: 0.24,
+      });
+
+      const chromeMaterial = new THREE.MeshStandardMaterial({
+        color: 0xd9dfe0,
+        metalness: 0.94,
+        roughness: 0.15,
+        envMapIntensity: 1.18,
+      });
+
+      const darkTrimMaterial = new THREE.MeshStandardMaterial({
+        color: 0x7b807d,
+        metalness: 0.45,
+        roughness: 0.55,
+      });
+
+      const ceilingPanelMaterial = new THREE.MeshStandardMaterial({
+        color: 0xf7f0e0,
+        emissive: 0xefe2c6,
+        emissiveIntensity: 0.95,
+        roughness: 0.28,
+        metalness: 0.0,
+      });
+
+      const skylightGlassMaterial = new THREE.MeshStandardMaterial({
+        color: 0xe3e9e5,
+        emissive: 0xdbe5de,
+        emissiveIntensity: 0.85,
+        roughness: 0.22,
+        metalness: 0.04,
+      });
+
+      // Deeper teal-slate pool water (#244644) with Fresnel sky reflection & animated ripples
+      const waterShaderUniforms = { uTime: { value: 0 } };
+      function createWaterMaterial(isDeep = false) {
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: isDeep ? 0x173130 : 0x244644,
+          emissive: isDeep ? 0x071514 : 0x0d2120,
+          emissiveIntensity: 0.2,
+          roughness: isDeep ? 0.05 : 0.08,
+          metalness: 0.1,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.07,
+          envMapIntensity: 1.15,
+          normalMap: waterNormalTexA,
+          normalScale: new THREE.Vector2(0.42, 0.42),
+          transparent: true,
+          opacity: isDeep ? 0.91 : 0.74,
+          depthWrite: false,
+        });
+
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.uTime = waterShaderUniforms.uTime;
+          shader.vertexShader = shader.vertexShader
+            .replace(
+              "#include <common>",
+              `#include <common>
+               uniform float uTime;
+               varying vec3 vWaterWorldPos;`
+            )
+            .replace(
+              "#include <begin_vertex>",
+              `#include <begin_vertex>
+               vec4 wp = modelMatrix * vec4(transformed, 1.0);
+               float ripple = sin(wp.x * 1.55 + uTime * 1.05) * cos(wp.z * 1.4 - uTime * 0.85) * 0.008
+                            + sin((wp.x - wp.z) * 2.35 + uTime * 1.35) * 0.004;
+               transformed.y += ripple;
+               vWaterWorldPos = wp.xyz;`
+            );
+
+          shader.fragmentShader = shader.fragmentShader
+            .replace(
+              "#include <common>",
+              `#include <common>
+               uniform float uTime;
+               varying vec3 vWaterWorldPos;`
+            )
+            .replace(
+              "#include <color_fragment>",
+              `#include <color_fragment>
+               float waveA = sin(vWaterWorldPos.x * 2.4 + uTime * 1.1) * cos(vWaterWorldPos.z * 2.1 - uTime * 0.9);
+               float waveB = sin((vWaterWorldPos.x + vWaterWorldPos.z) * 3.1 - uTime * 1.4);
+               float caustic = clamp((waveA * 0.5 + waveB * 0.5) * 0.5 + 0.5, 0.0, 1.0);
+               vec3 viewDirW = normalize(cameraPosition - vWaterWorldPos);
+               float fresnel = pow(1.0 - max(dot(vec3(0.0, 1.0, 0.0), viewDirW), 0.0), 3.0);
+               diffuseColor.rgb += vec3(0.025, 0.055, 0.052) * caustic;
+               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.52, 0.50), fresnel * 0.25);`
+            );
+        };
+        return mat;
+      }
+
+      const shallowWaterMaterial = createWaterMaterial(false);
+      const deepWaterMaterial = createWaterMaterial(true);
+
+      // =========================================================================
+      // 5. DETERMINISTIC PRNG (MULBERRY32) & MOODY LIGHT POOL
+      // =========================================================================
+      function mulberry32(a) {
+        let t = a >>> 0;
+        return function () {
+          t = (t + 0x6d2b79f5) | 0;
+          let r = Math.imul(t ^ (t >>> 15), 1 | t);
+          r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+          return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function hashCell(seed, gx, gz, salt = 0) {
+        let h = (seed ^ Math.imul(gx | 0, 374761393) ^ Math.imul(gz | 0, 668265263) ^ Math.imul(salt | 0, 2147483647)) >>> 0;
+        h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+        return (h ^ (h >>> 16)) >>> 0;
+      }
+
+      function hash01(seed, gx, gz, salt = 0) {
+        return hashCell(seed, gx, gz, salt) / 4294967296;
+      }
+
+      // Moody atmospheric fill + skylight directional sun (recentered smoothly with player)
+      const hemiLight = new THREE.HemisphereLight(0xc9d4d2, 0x182e2c, 0.26);
+      hemiLight.position.set(0, 20, 0);
+      scene.add(hemiLight);
+
+      const atriumSun = new THREE.DirectionalLight(0xf3e7d1, 0.6);
+      atriumSun.position.set(6, 24, 6);
+      atriumSun.target.position.set(0, 0, 0);
+      scene.add(atriumSun.target);
+      if (!isSoftwareGl) {
+        atriumSun.castShadow = true;
+        atriumSun.shadow.mapSize.width = 1024;
+        atriumSun.shadow.mapSize.height = 1024;
+        atriumSun.shadow.camera.near = 2;
+        atriumSun.shadow.camera.far = 52;
+        atriumSun.shadow.camera.left = -22;
+        atriumSun.shadow.camera.right = 22;
+        atriumSun.shadow.camera.top = 22;
+        atriumSun.shadow.camera.bottom = -22;
+        atriumSun.shadow.bias = -0.0005;
+        atriumSun.shadow.normalBias = 0.024;
+      }
+      scene.add(atriumSun);
+
+      // Pre-allocated pool of SpotLights prevents WebGL shader recompiles when streaming chunks
+      const MAX_POOL_LIGHTS = 10;
+      const lightPool = [];
+      for (let i = 0; i < MAX_POOL_LIGHTS; i++) {
+        const spot = new THREE.SpotLight(0xf6e7ce, 0, 18, Math.PI * 0.42, 0.9, 1.55);
+        spot.position.set(0, 5, 0);
+        spot.target.position.set(0, 0, 0);
+        if (i === 0 && !isSoftwareGl) {
+          spot.castShadow = true;
+          spot.shadow.mapSize.width = 512;
+          spot.shadow.mapSize.height = 512;
+          spot.shadow.bias = -0.0006;
+          spot.shadow.normalBias = 0.02;
+        }
+        scene.add(spot.target);
+        scene.add(spot);
+        lightPool.push(spot);
+      }
+
+      // =========================================================================
+      // 6. CHUNK-SCOPED ARCHITECTURE BUILDERS
+      // =========================================================================
+      const CHUNK_SIZE = 16;
+      const HALF_CHUNK = CHUNK_SIZE * 0.5;
+      const CHUNK_RADIUS = 2; // 5x5 streamed rooms around the player
+
+      // Shared flange & stanchion geometries for handrails (never disposed per chunk)
+      const sharedFlangeGeo = new THREE.CylinderGeometry(0.055, 0.062, 0.022, 14);
+      const sharedPostGeo = new THREE.CylinderGeometry(0.021, 0.021, 1.0, 10);
+
+      function addChunkCollider(ctx, minX, maxX, minZ, maxZ) {
+        ctx.colliders.push({
+          minX: Math.min(minX, maxX),
+          maxX: Math.max(minX, maxX),
+          minZ: Math.min(minZ, maxZ),
+          maxZ: Math.max(minZ, maxZ),
+        });
+      }
+
+      function addChunkFloorZone(ctx, minX, maxX, minZ, maxZ, floorY, isWater = false, waterY = 0) {
+        const x1 = Math.min(minX, maxX);
+        const x2 = Math.max(minX, maxX);
+        const z1 = Math.min(minZ, maxZ);
+        const z2 = Math.max(minZ, maxZ);
+        ctx.floorZones.push({
+          minX: x1,
+          maxX: x2,
+          minZ: z1,
+          maxZ: z2,
+          area: (x2 - x1) * (z2 - z1),
+          floorY,
+          isWater,
+          waterY,
+        });
+      }
+
+      function createBoxGeometryUV(w, h, d, tileSize = TILE_WORLD_UNIT) {
+        const geo = new THREE.BoxGeometry(w, h, d);
+        const pos = geo.attributes.position;
+        const norm = geo.attributes.normal;
+        const uv = geo.attributes.uv;
+        for (let i = 0; i < pos.count; i++) {
+          const nx = Math.abs(norm.getX(i));
+          const ny = Math.abs(norm.getY(i));
+          const x = pos.getX(i);
+          const y = pos.getY(i);
+          const z = pos.getZ(i);
+          if (ny > 0.5) {
+            uv.setXY(i, (x + w * 0.5) / tileSize, (z + d * 0.5) / tileSize);
+          } else if (nx > 0.5) {
+            uv.setXY(i, (z + d * 0.5) / tileSize, (y + h * 0.5) / tileSize);
+          } else {
+            uv.setXY(i, (x + w * 0.5) / tileSize, (y + h * 0.5) / tileSize);
+          }
+        }
+        uv.needsUpdate = true;
+        return geo;
+      }
+
+      function addTiledBox(ctx, x1, x2, y1, y2, z1, z2, mat = baseTileMaterial, options = {}) {
+        const w = Math.abs(x2 - x1);
+        const h = Math.abs(y2 - y1);
+        const d = Math.abs(z2 - z1);
+        if (w < 0.001 || h < 0.001 || d < 0.001) return null;
+        const geo = createBoxGeometryUV(w, h, d);
+        ctx.disposables.push(geo);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set((x1 + x2) * 0.5, (y1 + y2) * 0.5, (z1 + z2) * 0.5);
+        mesh.castShadow = options.castShadow ?? false;
+        mesh.receiveShadow = options.receiveShadow ?? true;
+        (options.parent || ctx.group).add(mesh);
+        if (options.collide) {
+          addChunkCollider(ctx, x1, x2, z1, z2);
+        }
+        return mesh;
+      }
+
+      function addArchedWall(ctx, {
+        axis,
+        pos,
+        spanMin,
+        spanMax,
+        height,
+        thickness = 0.56,
+        archCenter,
+        archWidth = 4.4,
+        archSpringY = 2.6,
+        collide = true,
+        parent = null,
+      }) {
+        const totalSpan = spanMax - spanMin;
+        const halfW = archWidth * 0.5;
+        const archLeft = archCenter - halfW;
+        const archRight = archCenter + halfW;
+
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 0);
+        shape.lineTo(archLeft - spanMin, 0);
+        shape.lineTo(archLeft - spanMin, archSpringY);
+        shape.absarc(archCenter - spanMin, archSpringY, halfW, Math.PI, 0, true);
+        shape.lineTo(archRight - spanMin, 0);
+        shape.lineTo(totalSpan, 0);
+        shape.lineTo(totalSpan, height);
+        shape.lineTo(0, height);
+        shape.closePath();
+
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: thickness,
+          bevelEnabled: true,
+          bevelThickness: 0.025,
+          bevelSize: 0.02,
+          bevelSegments: 2,
+          curveSegments: 24,
+        });
+        ctx.disposables.push(geo);
+
+        const gPos = geo.attributes.position;
+        const gNorm = geo.attributes.normal;
+        const gUv = geo.attributes.uv;
+        for (let i = 0; i < gPos.count; i++) {
+          const x = gPos.getX(i);
+          const y = gPos.getY(i);
+          const z = gPos.getZ(i);
+          const nz = Math.abs(gNorm.getZ(i));
+          const ny = Math.abs(gNorm.getY(i));
+          if (nz > 0.5) {
+            gUv.setXY(i, x / TILE_WORLD_UNIT, y / TILE_WORLD_UNIT);
+          } else if (ny > 0.5) {
+            gUv.setXY(i, x / TILE_WORLD_UNIT, z / TILE_WORLD_UNIT);
+          } else {
+            gUv.setXY(i, z / TILE_WORLD_UNIT, y / TILE_WORLD_UNIT);
+          }
+        }
+        gUv.needsUpdate = true;
+
+        const mesh = new THREE.Mesh(geo, baseTileMaterial);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+
+        if (axis === "z") {
+          mesh.position.set(spanMin, 0, pos - thickness * 0.5);
+          if (collide) {
+            addChunkCollider(ctx, spanMin, archLeft, pos - thickness * 0.5, pos + thickness * 0.5);
+            addChunkCollider(ctx, archRight, spanMax, pos - thickness * 0.5, pos + thickness * 0.5);
+          }
+        } else {
+          mesh.rotation.y = -Math.PI / 2;
+          mesh.position.set(pos + thickness * 0.5, 0, spanMin);
+          if (collide) {
+            addChunkCollider(ctx, pos - thickness * 0.5, pos + thickness * 0.5, spanMin, archLeft);
+            addChunkCollider(ctx, pos - thickness * 0.5, pos + thickness * 0.5, archRight, spanMax);
+          }
+        }
+        (parent || ctx.group).add(mesh);
+      }
+
+      function addHandrail(ctx, points, height = 0.86, addCollision = true) {
+        const railGroup = new THREE.Group();
+        const radius = 0.025;
+
+        const topPts = points.map((p) => new THREE.Vector3(p.x, p.y + height, p.z));
+        const first = points[0];
+        const last = points[points.length - 1];
+        const fullTopPts = [
+          new THREE.Vector3(first.x, first.y, first.z),
+          new THREE.Vector3(first.x, first.y + height * 0.86, first.z),
+          ...topPts,
+          new THREE.Vector3(last.x, last.y + height * 0.86, last.z),
+          new THREE.Vector3(last.x, last.y, last.z),
+        ];
+
+        const topCurve = new THREE.CatmullRomCurve3(fullTopPts, false, "catmullrom", 0.14);
+        const topGeo = new THREE.TubeGeometry(topCurve, Math.max(18, points.length * 10), radius, 10, false);
+        ctx.disposables.push(topGeo);
+        const topMesh = new THREE.Mesh(topGeo, chromeMaterial);
+        topMesh.castShadow = true;
+        railGroup.add(topMesh);
+
+        if (points.length >= 2) {
+          const midPts = points.map((p) => new THREE.Vector3(p.x, p.y + height * 0.48, p.z));
+          const midCurve = new THREE.CatmullRomCurve3(midPts, false, "catmullrom", 0.1);
+          const midGeo = new THREE.TubeGeometry(midCurve, Math.max(12, points.length * 8), radius * 0.72, 8, false);
+          ctx.disposables.push(midGeo);
+          railGroup.add(new THREE.Mesh(midGeo, chromeMaterial));
+        }
+
+        points.forEach((p, idx) => {
+          const flange = new THREE.Mesh(sharedFlangeGeo, chromeMaterial);
+          flange.position.set(p.x, p.y + 0.011, p.z);
+          railGroup.add(flange);
+
+          if (idx > 0 && idx < points.length - 1) {
+            const post = new THREE.Mesh(sharedPostGeo, chromeMaterial);
+            post.scale.set(1, height, 1);
+            post.position.set(p.x, p.y + height * 0.5, p.z);
+            railGroup.add(post);
+          }
+        });
+
+        ctx.group.add(railGroup);
+
+        if (addCollision && points.length >= 2) {
+          for (let i = 0; i < points.length - 1; i++) {
+            const a = points[i];
+            const b = points[i + 1];
+            const pad = 0.08;
+            addChunkCollider(
+              ctx,
+              Math.min(a.x, b.x) - pad,
+              Math.max(a.x, b.x) + pad,
+              Math.min(a.z, b.z) - pad,
+              Math.max(a.z, b.z) + pad
+            );
+          }
+        }
+      }
+
+      function addCeilingPanel(ctx, x, y, z, w, d, lightIntensity = 12.0, lightDist = 17, angle = Math.PI * 0.42) {
+        const frameGeo = new THREE.BoxGeometry(w + 0.2, 0.1, d + 0.2);
+        const diffGeo = new THREE.PlaneGeometry(w, d);
+        ctx.disposables.push(frameGeo, diffGeo);
+
+        const frame = new THREE.Mesh(frameGeo, darkTrimMaterial);
+        frame.position.set(x, y - 0.01, z);
+        ctx.group.add(frame);
+
+        const diffuser = new THREE.Mesh(diffGeo, ceilingPanelMaterial);
+        diffuser.position.set(x, y - 0.062, z);
+        diffuser.rotation.x = Math.PI / 2;
+        ctx.group.add(diffuser);
+
+        if (lightIntensity > 0) {
+          ctx.lightSlots.push({
+            x,
+            y: y - 0.16,
+            z,
+            targetY: 0,
+            intensity: lightIntensity,
+            distance: lightDist,
+            angle,
+          });
+        }
+      }
+
+      function addWaterPlane(ctx, x1, x2, z1, z2, y, isDeep = false) {
+        const w = Math.abs(x2 - x1);
+        const d = Math.abs(z2 - z1);
+        const segX = Math.max(6, Math.round(w * 1.5));
+        const segZ = Math.max(6, Math.round(d * 1.5));
+        const geo = new THREE.PlaneGeometry(w, d, segX, segZ);
+        geo.rotateX(-Math.PI / 2);
+        ctx.disposables.push(geo);
+        const mesh = new THREE.Mesh(geo, isDeep ? deepWaterMaterial : shallowWaterMaterial);
+        mesh.position.set((x1 + x2) * 0.5, y, (z1 + z2) * 0.5);
+        mesh.receiveShadow = true;
+        mesh.renderOrder = 2;
+        ctx.group.add(mesh);
+      }
+
+      function addPillar(ctx, cx, cz, size, height, yBase = 0) {
+        const half = size * 0.5;
+        addTiledBox(ctx, cx - half, cx + half, yBase, yBase + height, cz - half, cz + half, baseTileMaterial, {
+          castShadow: true,
+          receiveShadow: true,
+          collide: true,
+        });
+        addTiledBox(
+          ctx,
+          cx - half - 0.06,
+          cx + half + 0.06,
+          yBase,
+          yBase + 0.16,
+          cz - half - 0.06,
+          cz + half + 0.06,
+          copingTileMaterial
+        );
+        addTiledBox(
+          ctx,
+          cx - half - 0.05,
+          cx + half + 0.05,
+          yBase + height - 0.22,
+          yBase + height,
+          cz - half - 0.05,
+          cz + half + 0.05,
+          copingTileMaterial
+        );
+      }
+
+      // =========================================================================
+      // 7. SEED-BASED PROCEDURAL MAZE & 5 POOLROOM ARCHETYPES
+      // =========================================================================
+      let currentSeed = 10000 + Math.floor(Math.random() * 90000);
+      const chunks = new Map(); // key -> chunk object
+      let lastChunkX = null;
+      let lastChunkZ = null;
+
+      const ARCHETYPE_HEIGHTS = [5.8, 4.4, 7.4, 6.2, 12.8];
+
+      // Binary-tree + braided-loop infinite maze connectivity: 100% connected everywhere
+      function edgeConnections(seed, gx, gz) {
+        if (gx === 0 && gz === 0) {
+          return { N: true, E: true };
+        }
+        const r1 = hash01(seed, gx, gz, 101);
+        const r2 = hash01(seed, gx, gz, 202);
+        return {
+          N: r1 < 0.5 || r2 < 0.46,
+          E: r1 >= 0.5 || r2 < 0.46,
+        };
+      }
+
+      function getCellConfig(seed, gx, gz) {
+        const ne = edgeConnections(seed, gx, gz);
+        const southNeighbor = edgeConnections(seed, gx, gz + 1);
+        const westNeighbor = edgeConnections(seed, gx - 1, gz);
+
+        let archetype;
+        if (gx === 0 && gz === 0) {
+          archetype = 0; // Main Sunken Pool Hall at spawn
+        } else {
+          // Mix spatial pattern + seed hash so adjacent rooms vary cleanly
+          const rng = mulberry32(hashCell(seed, gx, gz, 404));
+          const roll = rng();
+          if (roll < 0.24) archetype = 0; // Main Sunken Pool Hall
+          else if (roll < 0.46) archetype = 1; // Flooded Shallow Corridor
+          else if (roll < 0.66) archetype = 2; // Pillared Atrium
+          else if (roll < 0.85) archetype = 3; // Stepped Terrace Room
+          else archetype = 4; // Skylight Courtyard
+        }
+
+        return {
+          gx,
+          gz,
+          archetype,
+          height: ARCHETYPE_HEIGHTS[archetype],
+          doors: {
+            N: ne.N,
+            E: ne.E,
+            S: southNeighbor.N,
+            W: westNeighbor.E,
+          },
+        };
+      }
+
+      function buildChunk(seed, gx, gz) {
+        const cfg = getCellConfig(seed, gx, gz);
+        const northCfg = getCellConfig(seed, gx, gz - 1);
+        const eastCfg = getCellConfig(seed, gx + 1, gz);
+        const rng = mulberry32(hashCell(seed, gx, gz, 909));
+
+        const cx = gx * CHUNK_SIZE;
+        const cz = gz * CHUNK_SIZE;
+        const H = cfg.height;
+
+        const ctx = {
+          key: `${gx},${gz}`,
+          gx,
+          gz,
+          cx,
+          cz,
+          cfg,
+          group: new THREE.Group(),
+          westCapGroup: new THREE.Group(),
+          southCapGroup: new THREE.Group(),
+          colliders: [],
+          floorZones: [],
+          lightSlots: [],
+          disposables: [],
+        };
+        ctx.westCapGroup.visible = false;
+        ctx.southCapGroup.visible = false;
+        ctx.group.add(ctx.westCapGroup);
+        ctx.group.add(ctx.southCapGroup);
+
+        // --- SHARED NORTH WALL (lz = -8) & EAST WALL (lx = +8) ---
+        const northH = Math.max(H, northCfg.height);
+        if (cfg.doors.N) {
+          addArchedWall(ctx, {
+            axis: "z",
+            pos: cz - HALF_CHUNK,
+            spanMin: cx - HALF_CHUNK,
+            spanMax: cx + HALF_CHUNK,
+            height: northH,
+            thickness: 0.56,
+            archCenter: cx,
+            archWidth: 4.4,
+            archSpringY: 2.6,
+            collide: true,
+          });
+        } else {
+          addTiledBox(ctx, cx - 8.28, cx + 8.28, 0, northH, cz - 8.28, cz - 7.72, baseTileMaterial, {
+            castShadow: true,
+            collide: true,
+          });
+        }
+
+        const eastH = Math.max(H, eastCfg.height);
+        if (cfg.doors.E) {
+          addArchedWall(ctx, {
+            axis: "x",
+            pos: cx + HALF_CHUNK,
+            spanMin: cz - HALF_CHUNK,
+            spanMax: cz + HALF_CHUNK,
+            height: eastH,
+            thickness: 0.56,
+            archCenter: cz,
+            archWidth: 4.4,
+            archSpringY: 2.6,
+            collide: true,
+          });
+        } else {
+          addTiledBox(ctx, cx + 7.72, cx + 8.28, 0, eastH, cz - 8.28, cz + 8.28, baseTileMaterial, {
+            castShadow: true,
+            collide: true,
+          });
+        }
+
+        // Far-edge visual seal caps (toggled visible only on outer 5x5 boundary)
+        if (!cfg.doors.W) {
+          addTiledBox(ctx, cx - 8.28, cx - 7.72, 0, H, cz - 8.28, cz + 8.28, baseTileMaterial, {
+            parent: ctx.westCapGroup,
+            collide: false,
+          });
+        } else {
+          addArchedWall(ctx, {
+            axis: "x",
+            pos: cx - HALF_CHUNK,
+            spanMin: cz - HALF_CHUNK,
+            spanMax: cz + HALF_CHUNK,
+            height: H,
+            thickness: 0.56,
+            archCenter: cz,
+            archWidth: 4.4,
+            archSpringY: 2.6,
+            collide: false,
+            parent: ctx.westCapGroup,
+          });
+        }
+
+        if (!cfg.doors.S) {
+          addTiledBox(ctx, cx - 8.28, cx + 8.28, 0, H, cz + 7.72, cz + 8.28, baseTileMaterial, {
+            parent: ctx.southCapGroup,
+            collide: false,
+          });
+        } else {
+          addArchedWall(ctx, {
+            axis: "z",
+            pos: cz + HALF_CHUNK,
+            spanMin: cx - HALF_CHUNK,
+            spanMax: cx + HALF_CHUNK,
+            height: H,
+            thickness: 0.56,
+            archCenter: cx,
+            archWidth: 4.4,
+            archSpringY: 2.6,
+            collide: false,
+            parent: ctx.southCapGroup,
+          });
+        }
+
+        // --- ARCHETYPE-SPECIFIC INTERIOR & CEILING ---
+        if (cfg.archetype === 0) {
+          // 1. MAIN SUNKEN POOL HALL (chrome handrails, underwater steps, square columns)
+          const isDeepVariant = !(gx === 0 && gz === 0) && rng() < 0.45;
+
+          // Dry 3.4m perimeter decks at Y = 0
+          addTiledBox(ctx, cx - 8, cx + 8, -0.45, 0, cz - 8, cz - 4.6);
+          addTiledBox(ctx, cx - 8, cx + 8, -0.45, 0, cz + 4.6, cz + 8);
+          addTiledBox(ctx, cx - 8, cx - 4.6, -0.45, 0, cz - 4.6, cz + 4.6);
+          addTiledBox(ctx, cx + 4.6, cx + 8, -0.45, 0, cz - 4.6, cz + 4.6);
+
+          if (!isDeepVariant) {
+            // Walkable shallow pool with underwater entry steps
+            addTiledBox(ctx, cx - 4.6, cx + 4.6, -0.6, -0.28, cz - 4.6, cz + 4.6, underwaterTileMaterial);
+            // Outer step ledges (North & South)
+            addTiledBox(ctx, cx - 4.6, cx + 4.6, -0.28, -0.14, cz - 4.6, cz - 3.5, underwaterTileMaterial);
+            addTiledBox(ctx, cx - 4.6, cx + 4.6, -0.28, -0.14, cz + 3.5, cz + 4.6, underwaterTileMaterial);
+            // Soft coping curb along pool rim
+            addTiledBox(ctx, cx - 4.6, cx + 4.6, -0.14, 0.03, cz - 4.62, cz - 4.45, copingTileMaterial);
+            addTiledBox(ctx, cx - 4.6, cx + 4.6, -0.14, 0.03, cz + 4.45, cz + 4.62, copingTileMaterial);
+
+            addChunkFloorZone(ctx, cx - 4.6, cx + 4.6, cz - 4.6, cz - 3.5, -0.14, true, -0.05);
+            addChunkFloorZone(ctx, cx - 4.6, cx + 4.6, cz + 3.5, cz + 4.6, -0.14, true, -0.05);
+            addChunkFloorZone(ctx, cx - 4.6, cx + 4.6, cz - 3.5, cz + 3.5, -0.28, true, -0.05);
+            addWaterPlane(ctx, cx - 4.6, cx + 4.6, cz - 4.6, cz + 4.6, -0.05, false);
+
+            // Chrome handrails flanking North & South entry steps
+            [-1.65, 1.65].forEach((hx) => {
+              addHandrail(ctx, [
+                { x: cx + hx, y: 0, z: cz + 4.95 },
+                { x: cx + hx, y: -0.14, z: cz + 4.05 },
+                { x: cx + hx, y: -0.28, z: cz + 3.25 },
+              ]);
+              addHandrail(ctx, [
+                { x: cx + hx, y: -0.28, z: cz - 3.25 },
+                { x: cx + hx, y: -0.14, z: cz - 4.05 },
+                { x: cx + hx, y: 0, z: cz - 4.95 },
+              ]);
+            });
+          } else {
+            // Deep sunken pool with coping border & side safety handrails
+            addTiledBox(ctx, cx - 4.6, cx + 4.6, -1.65, -1.45, cz - 4.6, cz + 4.6, underwaterTileMaterial);
+            addTiledBox(ctx, cx - 4.6, cx - 4.42, -1.45, 0.08, cz - 4.6, cz + 4.6, copingTileMaterial);
+            addTiledBox(ctx, cx + 4.42, cx + 4.6, -1.45, 0.08, cz - 4.6, cz + 4.6, copingTileMaterial);
+            addTiledBox(ctx, cx - 4.42, cx + 4.42, -1.45, 0.08, cz - 4.6, cz - 4.42, copingTileMaterial);
+            addTiledBox(ctx, cx - 4.42, cx + 4.42, -1.45, 0.08, cz + 4.42, cz + 4.6, copingTileMaterial);
+            // Submerged underwater resting ledge inside north edge
+            addTiledBox(ctx, cx - 4.42, cx + 4.42, -1.45, -0.75, cz - 4.42, cz - 3.85, underwaterTileMaterial);
+            addWaterPlane(ctx, cx - 4.42, cx + 4.42, cz - 4.42, cz + 4.42, -0.1, true);
+            addChunkCollider(ctx, cx - 4.5, cx + 4.5, cz - 4.5, cz + 4.5);
+
+            [-4.52, 4.52].forEach((rx) => {
+              addHandrail(
+                ctx,
+                [
+                  { x: cx + rx, y: 0.08, z: cz - 3.9 },
+                  { x: cx + rx, y: 0.08, z: cz },
+                  { x: cx + rx, y: 0.08, z: cz + 3.9 },
+                ],
+                0.84,
+                false
+              );
+            });
+          }
+
+          // 4 Square columns framing the pool hall
+          [
+            [-5.4, -5.4],
+            [5.4, -5.4],
+            [-5.4, 5.4],
+            [5.4, 5.4],
+          ].forEach(([px, pz]) => addPillar(ctx, cx + px, cz + pz, 0.88, H, 0));
+
+          // Ceiling, transverse soffit beams & directional light pools
+          addTiledBox(ctx, cx - 8.2, cx + 8.2, H, H + 0.4, cz - 8.2, cz + 8.2);
+          addTiledBox(ctx, cx - 8, cx + 8, H - 0.45, H, cz - 2.65, cz - 2.25);
+          addTiledBox(ctx, cx - 8, cx + 8, H - 0.45, H, cz + 2.25, cz + 2.65);
+          addCeilingPanel(ctx, cx, H, cz - 3.8, 3.8, 1.7, 13.5, 17);
+          addCeilingPanel(ctx, cx, H, cz + 3.8, 3.8, 1.7, 13.5, 17);
+        } else if (cfg.archetype === 1) {
+          // 2. FLOODED SHALLOW CORRIDOR (ankle-deep water + spaced light strips)
+          const alongX = rng() < 0.5;
+
+          // Dry 1.6m perimeter rim at Y = 0
+          addTiledBox(ctx, cx - 8, cx + 8, -0.45, 0, cz - 8, cz - 6.4);
+          addTiledBox(ctx, cx - 8, cx + 8, -0.45, 0, cz + 6.4, cz + 8);
+          addTiledBox(ctx, cx - 8, cx - 6.4, -0.45, 0, cz - 6.4, cz + 6.4);
+          addTiledBox(ctx, cx + 6.4, cx + 8, -0.45, 0, cz - 6.4, cz + 6.4);
+
+          // Step down ring (-0.11m, non-overlapping edge slabs)
+          addTiledBox(ctx, cx - 6.4, cx + 6.4, -0.45, -0.11, cz - 6.4, cz - 5.3, underwaterTileMaterial);
+          addTiledBox(ctx, cx - 6.4, cx + 6.4, -0.45, -0.11, cz + 5.3, cz + 6.4, underwaterTileMaterial);
+          addTiledBox(ctx, cx - 6.4, cx - 5.3, -0.45, -0.11, cz - 5.3, cz + 5.3, underwaterTileMaterial);
+          addTiledBox(ctx, cx + 5.3, cx + 6.4, -0.45, -0.11, cz - 5.3, cz + 5.3, underwaterTileMaterial);
+
+          // Main ankle-deep floor (-0.22m)
+          addTiledBox(ctx, cx - 5.3, cx + 5.3, -0.5, -0.22, cz - 5.3, cz + 5.3, underwaterTileMaterial);
+
+          addChunkFloorZone(ctx, cx - 6.4, cx + 6.4, cz - 6.4, cz + 6.4, -0.11, true, -0.02);
+          addChunkFloorZone(ctx, cx - 5.3, cx + 5.3, cz - 5.3, cz + 5.3, -0.22, true, -0.02);
+          addWaterPlane(ctx, cx - 6.4, cx + 6.4, cz - 6.4, cz + 6.4, -0.02, false);
+
+          // Mid-chamber low stepping platform (subtle architectural rhythm)
+          if (rng() < 0.72) {
+            addTiledBox(ctx, cx - 1.35, cx + 1.35, -0.22, 0.02, cz - 1.35, cz + 1.35, copingTileMaterial);
+            addChunkFloorZone(ctx, cx - 1.35, cx + 1.35, cz - 1.35, cz + 1.35, 0.02, false, 0);
+          }
+
+          // Handrails flanking open doorway step-downs
+          if (cfg.doors.N) {
+            [-1.75, 1.75].forEach((hx) =>
+              addHandrail(ctx, [
+                { x: cx + hx, y: 0, z: cz - 6.7 },
+                { x: cx + hx, y: -0.11, z: cz - 5.85 },
+                { x: cx + hx, y: -0.22, z: cz - 5.05 },
+              ])
+            );
+          }
+          if (cfg.doors.S) {
+            [-1.75, 1.75].forEach((hx) =>
+              addHandrail(ctx, [
+                { x: cx + hx, y: 0, z: cz + 6.7 },
+                { x: cx + hx, y: -0.11, z: cz + 5.85 },
+                { x: cx + hx, y: -0.22, z: cz + 5.05 },
+              ])
+            );
+          }
+          if (cfg.doors.W && !cfg.doors.N) {
+            [-1.75, 1.75].forEach((hz) =>
+              addHandrail(ctx, [
+                { x: cx - 6.7, y: 0, z: cz + hz },
+                { x: cx - 5.85, y: -0.11, z: cz + hz },
+                { x: cx - 5.05, y: -0.22, z: cz + hz },
+              ])
+            );
+          }
+          if (cfg.doors.E && !cfg.doors.S) {
+            [-1.75, 1.75].forEach((hz) =>
+              addHandrail(ctx, [
+                { x: cx + 6.7, y: 0, z: cz + hz },
+                { x: cx + 5.85, y: -0.11, z: cz + hz },
+                { x: cx + 5.05, y: -0.22, z: cz + hz },
+              ])
+            );
+          }
+
+          // Ceiling, transverse soffit beams & spaced ceiling light strips
+          addTiledBox(ctx, cx - 8.2, cx + 8.2, H, H + 0.4, cz - 8.2, cz + 8.2);
+          [-4.0, 0, 4.0].forEach((off, idx) => {
+            if (alongX) {
+              addTiledBox(ctx, cx + off - 0.24, cx + off + 0.24, H - 0.4, H, cz - 8, cz + 8);
+              addCeilingPanel(ctx, cx + off, H, cz, 1.2, 4.2, idx !== 1 ? 11.5 : 0, 15);
+            } else {
+              addTiledBox(ctx, cx - 8, cx + 8, H - 0.4, H, cz + off - 0.24, cz + off + 0.24);
+              addCeilingPanel(ctx, cx, H, cz + off, 4.2, 1.2, idx !== 1 ? 11.5 : 0, 15);
+            }
+          });
+
+          // Corner pilasters
+          addPillar(ctx, cx - 6.8, cz - 6.8, 0.72, H, 0);
+          addPillar(ctx, cx + 6.8, cz - 6.8, 0.72, H, 0);
+          addPillar(ctx, cx - 6.8, cz + 6.8, 0.72, H, 0);
+          addPillar(ctx, cx + 6.8, cz + 6.8, 0.72, H, 0);
+        } else if (cfg.archetype === 2) {
+          // 3. PILLARED ATRIUM (raised central tile island surrounded by water + bridges)
+          addTiledBox(ctx, cx - 8, cx + 8, -1.65, -1.45, cz - 8, cz + 8, underwaterTileMaterial);
+          addWaterPlane(ctx, cx - 8, cx + 8, cz - 8, cz + 8, -0.09, true);
+
+          // Raised central tile island ([-2.9, 2.9])
+          addTiledBox(ctx, cx - 2.9, cx + 2.9, -1.45, 0.04, cz - 2.9, cz + 2.9, copingTileMaterial);
+          addTiledBox(ctx, cx - 2.75, cx + 2.75, 0.0, 0.045, cz - 2.75, cz + 2.75, baseTileMaterial);
+          addChunkFloorZone(ctx, cx - 2.9, cx + 2.9, cz - 2.9, cz + 2.9, 0.04, false, 0);
+
+          // Optional walkable shallow mirror pool on center island
+          if (rng() < 0.7) {
+            addTiledBox(ctx, cx - 1.15, cx + 1.15, -0.18, -0.09, cz - 1.15, cz + 1.15, underwaterTileMaterial);
+            addChunkFloorZone(ctx, cx - 1.15, cx + 1.15, cz - 1.15, cz + 1.15, -0.09, true, 0.01);
+            addWaterPlane(ctx, cx - 1.15, cx + 1.15, cz - 1.15, cz + 1.15, 0.01, false);
+          }
+
+          // Corner deep-water colliders
+          addChunkCollider(ctx, cx - 8, cx - 2.9, cz - 8, cz - 2.9);
+          addChunkCollider(ctx, cx + 2.9, cx + 8, cz - 8, cz - 2.9);
+          addChunkCollider(ctx, cx - 8, cx - 2.9, cz + 2.9, cz + 8);
+          addChunkCollider(ctx, cx + 2.9, cx + 8, cz + 2.9, cz + 8);
+
+          // North Bridge or Closed Rail
+          if (cfg.doors.N) {
+            addTiledBox(ctx, cx - 1.6, cx + 1.6, -1.45, 0.03, cz - 8, cz - 2.9, copingTileMaterial);
+            addChunkFloorZone(ctx, cx - 1.6, cx + 1.6, cz - 8, cz - 2.9, 0.03, false, 0);
+            addChunkCollider(ctx, cx - 2.9, cx - 1.65, cz - 8, cz - 2.9);
+            addChunkCollider(ctx, cx + 1.65, cx + 2.9, cz - 8, cz - 2.9);
+            [-1.52, 1.52].forEach((rx) =>
+              addHandrail(ctx, [
+                { x: cx + rx, y: 0.03, z: cz - 7.6 },
+                { x: cx + rx, y: 0.03, z: cz - 5.3 },
+                { x: cx + rx, y: 0.03, z: cz - 3.0 },
+              ])
+            );
+          } else {
+            addChunkCollider(ctx, cx - 2.9, cx + 2.9, cz - 8, cz - 2.9);
+            addHandrail(ctx, [
+              { x: cx - 2.75, y: 0.04, z: cz - 2.82 },
+              { x: cx, y: 0.04, z: cz - 2.82 },
+              { x: cx + 2.75, y: 0.04, z: cz - 2.82 },
+            ]);
+          }
+
+          // South Bridge or Closed Rail
+          if (cfg.doors.S) {
+            addTiledBox(ctx, cx - 1.6, cx + 1.6, -1.45, 0.03, cz + 2.9, cz + 8, copingTileMaterial);
+            addChunkFloorZone(ctx, cx - 1.6, cx + 1.6, cz + 2.9, cz + 8, 0.03, false, 0);
+            addChunkCollider(ctx, cx - 2.9, cx - 1.65, cz + 2.9, cz + 8);
+            addChunkCollider(ctx, cx + 1.65, cx + 2.9, cz + 2.9, cz + 8);
+            [-1.52, 1.52].forEach((rx) =>
+              addHandrail(ctx, [
+                { x: cx + rx, y: 0.03, z: cz + 3.0 },
+                { x: cx + rx, y: 0.03, z: cz + 5.3 },
+                { x: cx + rx, y: 0.03, z: cz + 7.6 },
+              ])
+            );
+          } else {
+            addChunkCollider(ctx, cx - 2.9, cx + 2.9, cz + 2.9, cz + 8);
+            addHandrail(ctx, [
+              { x: cx - 2.75, y: 0.04, z: cz + 2.82 },
+              { x: cx, y: 0.04, z: cz + 2.82 },
+              { x: cx + 2.75, y: 0.04, z: cz + 2.82 },
+            ]);
+          }
+
+          // West Bridge or Closed Rail
+          if (cfg.doors.W) {
+            addTiledBox(ctx, cx - 8, cx - 2.9, -1.45, 0.03, cz - 1.6, cz + 1.6, copingTileMaterial);
+            addChunkFloorZone(ctx, cx - 8, cx - 2.9, cz - 1.6, cz + 1.6, 0.03, false, 0);
+            addChunkCollider(ctx, cx - 8, cx - 2.9, cz - 2.9, cz - 1.65);
+            addChunkCollider(ctx, cx - 8, cx - 2.9, cz + 1.65, cz + 2.9);
+            [-1.52, 1.52].forEach((rz) =>
+              addHandrail(ctx, [
+                { x: cx - 7.6, y: 0.03, z: cz + rz },
+                { x: cx - 5.3, y: 0.03, z: cz + rz },
+                { x: cx - 3.0, y: 0.03, z: cz + rz },
+              ])
+            );
+          } else {
+            addChunkCollider(ctx, cx - 8, cx - 2.9, cz - 2.9, cz + 2.9);
+            addHandrail(ctx, [
+              { x: cx - 2.82, y: 0.04, z: cz - 2.75 },
+              { x: cx - 2.82, y: 0.04, z: cz },
+              { x: cx - 2.82, y: 0.04, z: cz + 2.75 },
+            ]);
+          }
+
+          // East Bridge or Closed Rail
+          if (cfg.doors.E) {
+            addTiledBox(ctx, cx + 2.9, cx + 8, -1.45, 0.03, cz - 1.6, cz + 1.6, copingTileMaterial);
+            addChunkFloorZone(ctx, cx + 2.9, cx + 8, cz - 1.6, cz + 1.6, 0.03, false, 0);
+            addChunkCollider(ctx, cx + 2.9, cx + 8, cz - 2.9, cz - 1.65);
+            addChunkCollider(ctx, cx + 2.9, cx + 8, cz + 1.65, cz + 2.9);
+            [-1.52, 1.52].forEach((rz) =>
+              addHandrail(ctx, [
+                { x: cx + 3.0, y: 0.03, z: cz + rz },
+                { x: cx + 5.3, y: 0.03, z: cz + rz },
+                { x: cx + 7.6, y: 0.03, z: cz + rz },
+              ])
+            );
+          } else {
+            addChunkCollider(ctx, cx + 2.9, cx + 8, cz - 2.9, cz + 2.9);
+            addHandrail(ctx, [
+              { x: cx + 2.82, y: 0.04, z: cz - 2.75 },
+              { x: cx + 2.82, y: 0.04, z: cz },
+              { x: cx + 2.82, y: 0.04, z: cz + 2.75 },
+            ]);
+          }
+
+          // 4 Tall columns rising from the deep basin
+          [
+            [-4.8, -4.8],
+            [4.8, -4.8],
+            [-4.8, 4.8],
+            [4.8, 4.8],
+          ].forEach(([px, pz]) => addPillar(ctx, cx + px, cz + pz, 1.02, H + 1.45, -1.45));
+
+          // Coffered ceiling & central spotlight
+          addTiledBox(ctx, cx - 8.2, cx + 8.2, H, H + 0.4, cz - 8.2, cz + 8.2);
+          addTiledBox(ctx, cx - 8, cx + 8, H - 0.5, H, cz - 3.1, cz - 2.7);
+          addTiledBox(ctx, cx - 8, cx + 8, H - 0.5, H, cz + 2.7, cz + 3.1);
+          addTiledBox(ctx, cx - 3.1, cx - 2.7, H - 0.5, H, cz - 8, cz + 8);
+          addTiledBox(ctx, cx + 2.7, cx + 3.1, H - 0.5, H, cz - 8, cz + 8);
+          addCeilingPanel(ctx, cx, H, cz, 3.6, 3.6, 17.0, 21);
+        } else if (cfg.archetype === 3) {
+          // 4. STEPPED TERRACE ROOM (descending tiled tiers into a wide basin)
+          // Dry 2.0m outer terrace promenade
+          addTiledBox(ctx, cx - 8, cx + 8, -0.5, 0, cz - 8, cz - 6.0);
+          addTiledBox(ctx, cx - 8, cx + 8, -0.5, 0, cz + 6.0, cz + 8);
+          addTiledBox(ctx, cx - 8, cx - 6.0, -0.5, 0, cz - 6.0, cz + 6.0);
+          addTiledBox(ctx, cx + 6.0, cx + 8, -0.5, 0, cz - 6.0, cz + 6.0);
+
+          // Step 1 ring ([-6.0, 6.0] -> -0.12m)
+          addTiledBox(ctx, cx - 6.0, cx + 6.0, -0.5, -0.12, cz - 6.0, cz - 4.8, copingTileMaterial);
+          addTiledBox(ctx, cx - 6.0, cx + 6.0, -0.5, -0.12, cz + 4.8, cz + 6.0, copingTileMaterial);
+          addTiledBox(ctx, cx - 6.0, cx - 4.8, -0.5, -0.12, cz - 4.8, cz + 4.8, copingTileMaterial);
+          addTiledBox(ctx, cx + 4.8, cx + 6.0, -0.5, -0.12, cz - 4.8, cz + 4.8, copingTileMaterial);
+
+          // Step 2 ring ([-4.8, 4.8] -> -0.24m, submerged)
+          addTiledBox(ctx, cx - 4.8, cx + 4.8, -0.5, -0.24, cz - 4.8, cz - 3.6, underwaterTileMaterial);
+          addTiledBox(ctx, cx - 4.8, cx + 4.8, -0.5, -0.24, cz + 3.6, cz + 4.8, underwaterTileMaterial);
+          addTiledBox(ctx, cx - 4.8, cx - 3.6, -0.5, -0.24, cz - 3.6, cz + 3.6, underwaterTileMaterial);
+          addTiledBox(ctx, cx + 3.6, cx + 4.8, -0.5, -0.24, cz - 3.6, cz + 3.6, underwaterTileMaterial);
+
+          // Inner basin ([-3.6, 3.6] -> -0.36m)
+          addTiledBox(ctx, cx - 3.6, cx + 3.6, -0.6, -0.36, cz - 3.6, cz + 3.6, underwaterTileMaterial);
+
+          // Optional sculptural center block in basin
+          if (rng() < 0.55) {
+            addTiledBox(ctx, cx - 0.85, cx + 0.85, -0.36, 0.25, cz - 0.85, cz + 0.85, copingTileMaterial, {
+              castShadow: true,
+              collide: true,
+            });
+          }
+
+          addChunkFloorZone(ctx, cx - 6.0, cx + 6.0, cz - 6.0, cz + 6.0, -0.12, false, 0);
+          addChunkFloorZone(ctx, cx - 4.8, cx + 4.8, cz - 4.8, cz + 4.8, -0.24, true, -0.07);
+          addChunkFloorZone(ctx, cx - 3.6, cx + 3.6, cz - 3.6, cz + 3.6, -0.36, true, -0.07);
+          addWaterPlane(ctx, cx - 4.8, cx + 4.8, cz - 4.8, cz + 4.8, -0.07, false);
+
+          // Chrome handrails descending terrace steps
+          [-1.7, 1.7].forEach((hx) => {
+            addHandrail(ctx, [
+              { x: cx + hx, y: 0, z: cz + 6.3 },
+              { x: cx + hx, y: -0.12, z: cz + 5.4 },
+              { x: cx + hx, y: -0.24, z: cz + 4.2 },
+              { x: cx + hx, y: -0.36, z: cz + 3.1 },
+            ]);
+            addHandrail(ctx, [
+              { x: cx + hx, y: -0.36, z: cz - 3.1 },
+              { x: cx + hx, y: -0.24, z: cz - 4.2 },
+              { x: cx + hx, y: -0.12, z: cz - 5.4 },
+              { x: cx + hx, y: 0, z: cz - 6.3 },
+            ]);
+          });
+
+          // Corner square pillars & ceiling
+          [
+            [-6.45, -6.45],
+            [6.45, -6.45],
+            [-6.45, 6.45],
+            [6.45, 6.45],
+          ].forEach(([px, pz]) => addPillar(ctx, cx + px, cz + pz, 0.84, H, 0));
+
+          addTiledBox(ctx, cx - 8.2, cx + 8.2, H, H + 0.4, cz - 8.2, cz + 8.2);
+          addCeilingPanel(ctx, cx, H, cz, 4.6, 2.2, 15.0, 19);
+        } else {
+          // 5. SKYLIGHT COURTYARD (softer natural daylight shafts & quiet reflections)
+          const deepMirror = rng() < 0.5;
+          // 3.5m dry courtyard promenade
+          addTiledBox(ctx, cx - 8, cx + 8, -0.45, 0, cz - 8, cz - 4.5);
+          addTiledBox(ctx, cx - 8, cx + 8, -0.45, 0, cz + 4.5, cz + 8);
+          addTiledBox(ctx, cx - 8, cx - 4.5, -0.45, 0, cz - 4.5, cz + 4.5);
+          addTiledBox(ctx, cx + 4.5, cx + 8, -0.45, 0, cz - 4.5, cz + 4.5);
+
+          if (deepMirror) {
+            addTiledBox(ctx, cx - 4.5, cx + 4.5, -1.5, -1.3, cz - 4.5, cz + 4.5, underwaterTileMaterial);
+            addTiledBox(ctx, cx - 4.5, cx - 4.34, -1.3, 0.06, cz - 4.5, cz + 4.5, copingTileMaterial);
+            addTiledBox(ctx, cx + 4.34, cx + 4.5, -1.3, 0.06, cz - 4.5, cz + 4.5, copingTileMaterial);
+            addTiledBox(ctx, cx - 4.34, cx + 4.34, -1.3, 0.06, cz - 4.5, cz - 4.34, copingTileMaterial);
+            addTiledBox(ctx, cx - 4.34, cx + 4.34, -1.3, 0.06, cz + 4.34, cz + 4.5, copingTileMaterial);
+            addWaterPlane(ctx, cx - 4.34, cx + 4.34, cz - 4.34, cz + 4.34, -0.07, true);
+            addChunkCollider(ctx, cx - 4.42, cx + 4.42, cz - 4.42, cz + 4.42);
+            [-4.42, 4.42].forEach((rz) =>
+              addHandrail(
+                ctx,
+                [
+                  { x: cx - 3.8, y: 0.06, z: cz + rz },
+                  { x: cx, y: 0.06, z: cz + rz },
+                  { x: cx + 3.8, y: 0.06, z: cz + rz },
+                ],
+                0.84,
+                false
+              )
+            );
+          } else {
+            // Walkable shallow reflecting mirror basin
+            addTiledBox(ctx, cx - 4.5, cx + 4.5, -0.45, -0.16, cz - 4.5, cz + 4.5, underwaterTileMaterial);
+            addChunkFloorZone(ctx, cx - 4.5, cx + 4.5, cz - 4.5, cz + 4.5, -0.16, true, -0.03);
+            addWaterPlane(ctx, cx - 4.5, cx + 4.5, cz - 4.5, cz + 4.5, -0.03, false);
+          }
+
+          // 4 Monumental courtyard columns
+          [
+            [-5.2, -5.2],
+            [5.2, -5.2],
+            [-5.2, 5.2],
+            [5.2, 5.2],
+          ].forEach(([px, pz]) => addPillar(ctx, cx + px, cz + pz, 1.08, H, 0));
+
+          // Upper gallery cornice bands
+          addTiledBox(ctx, cx - 8, cx + 8, 6.7, 7.05, cz - 8, cz - 7.55, copingTileMaterial);
+          addTiledBox(ctx, cx + 7.55, cx + 8, 6.7, 7.05, cz - 8, cz + 8, copingTileMaterial);
+
+          // Coffered skylight perimeter + daylight grid
+          addTiledBox(ctx, cx - 8.2, cx - 4.2, H, H + 0.45, cz - 8.2, cz + 8.2);
+          addTiledBox(ctx, cx + 4.2, cx + 8.2, H, H + 0.45, cz - 8.2, cz + 8.2);
+          addTiledBox(ctx, cx - 4.2, cx + 4.2, H, H + 0.45, cz - 8.2, cz - 4.2);
+          addTiledBox(ctx, cx - 4.2, cx + 4.2, H, H + 0.45, cz + 4.2, cz + 8.2);
+
+          [-1.5, 1.5].forEach((b) => {
+            addTiledBox(ctx, cx + b - 0.16, cx + b + 0.16, H - 0.35, H + 0.35, cz - 4.2, cz + 4.2);
+            addTiledBox(ctx, cx - 4.2, cx + 4.2, H - 0.35, H + 0.35, cz + b - 0.16, cz + b + 0.16);
+          });
+
+          const skyGeo = new THREE.PlaneGeometry(8.5, 8.5);
+          ctx.disposables.push(skyGeo);
+          const skyGlass = new THREE.Mesh(skyGeo, skylightGlassMaterial);
+          skyGlass.position.set(cx, H + 0.32, cz);
+          skyGlass.rotation.x = Math.PI / 2;
+          ctx.group.add(skyGlass);
+
+          ctx.lightSlots.push({
+            x: cx,
+            y: H - 0.5,
+            z: cz,
+            targetY: 0,
+            intensity: 20.0,
+            distance: 28,
+            angle: Math.PI * 0.36,
+          });
+        }
+
+        scene.add(ctx.group);
+        return ctx;
+      }
+
+      function unloadChunk(chunk) {
+        scene.remove(chunk.group);
+        for (let i = 0; i < chunk.disposables.length; i++) {
+          chunk.disposables[i].dispose();
+        }
+        chunks.delete(chunk.key);
+      }
+
+      const sortedLightSlots = [];
+      function refreshPooledLights() {
+        sortedLightSlots.length = 0;
+        for (const chunk of chunks.values()) {
+          for (let i = 0; i < chunk.lightSlots.length; i++) {
+            const s = chunk.lightSlots[i];
+            const dx = s.x - player.x;
+            const dz = s.z - player.z;
+            sortedLightSlots.push({ slot: s, distSq: dx * dx + dz * dz });
+          }
+        }
+        sortedLightSlots.sort((a, b) => a.distSq - b.distSq);
+
+        for (let i = 0; i < MAX_POOL_LIGHTS; i++) {
+          const spot = lightPool[i];
+          if (i < sortedLightSlots.length) {
+            const s = sortedLightSlots[i].slot;
+            spot.position.set(s.x, s.y, s.z);
+            spot.target.position.set(s.x, s.targetY, s.z);
+            spot.intensity = s.intensity;
+            spot.distance = s.distance;
+            spot.angle = s.angle;
+          } else {
+            spot.intensity = 0;
+          }
+        }
+      }
+
+      function updateChunks(force = false) {
+        const pgx = Math.round(player.x / CHUNK_SIZE);
+        const pgz = Math.round(player.z / CHUNK_SIZE);
+        if (!force && pgx === lastChunkX && pgz === lastChunkZ) return;
+
+        lastChunkX = pgx;
+        lastChunkZ = pgz;
+
+        // Unload far-behind chunks beyond CHUNK_RADIUS
+        for (const chunk of chunks.values()) {
+          if (Math.abs(chunk.gx - pgx) > CHUNK_RADIUS || Math.abs(chunk.gz - pgz) > CHUNK_RADIUS) {
+            unloadChunk(chunk);
+          }
+        }
+
+        // Stream 5x5 chunk grid around player
+        for (let dx = -CHUNK_RADIUS; dx <= CHUNK_RADIUS; dx++) {
+          for (let dz = -CHUNK_RADIUS; dz <= CHUNK_RADIUS; dz++) {
+            const gx = pgx + dx;
+            const gz = pgz + dz;
+            const key = `${gx},${gz}`;
+            let chunk = chunks.get(key);
+            if (!chunk) {
+              chunk = buildChunk(currentSeed, gx, gz);
+              chunks.set(key, chunk);
+            }
+            chunk.westCapGroup.visible = dx === -CHUNK_RADIUS;
+            chunk.southCapGroup.visible = dz === CHUNK_RADIUS;
+          }
+        }
+
+        // Recenter directional skylight subtly with player's world chunk
+        const wx = pgx * CHUNK_SIZE;
+        const wz = pgz * CHUNK_SIZE;
+        atriumSun.position.set(wx + 6, 24, wz + 6);
+        atriumSun.target.position.set(wx, 0, wz);
+
+        refreshPooledLights();
+      }
+
+      // =========================================================================
+      // 8. PROCEDURAL WEB AUDIO SOUNDSCAPE (REVERB, HUM, FOOTSTEPS, SPLASHES)
+      // =========================================================================
+      class PoolAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.reverbNode = null;
+          this.noiseBuffer = null;
+          this.enabled = false;
+          this.muted = false;
+          this.initialized = false;
+        }
+
+        init() {
+          if (this.initialized) {
+            if (this.ctx && this.ctx.state === "suspended") {
+              this.ctx.resume();
+            }
+            return;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.0;
+          this.masterGain.connect(this.ctx.destination);
+
+          // Generate 2.5s diffuse tiled-poolroom impulse response
+          const irLen = Math.floor(this.ctx.sampleRate * 2.5);
+          const irBuffer = this.ctx.createBuffer(2, irLen, this.ctx.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = irBuffer.getChannelData(ch);
+            for (let i = 0; i < irLen; i++) {
+              const t = i / irLen;
+              const decay = Math.pow(1 - t, 2.8);
+              data[i] = (Math.random() * 2 - 1) * decay;
+            }
+          }
+          this.reverbNode = this.ctx.createConvolver();
+          this.reverbNode.buffer = irBuffer;
+
+          const reverbFilter = this.ctx.createBiquadFilter();
+          reverbFilter.type = "lowpass";
+          reverbFilter.frequency.value = 2400;
+
+          const reverbGain = this.ctx.createGain();
+          reverbGain.gain.value = 0.52;
+
+          this.reverbNode.connect(reverbFilter);
+          reverbFilter.connect(reverbGain);
+          reverbGain.connect(this.masterGain);
+
+          const noiseLen = this.ctx.sampleRate * 2;
+          this.noiseBuffer = this.ctx.createBuffer(1, noiseLen, this.ctx.sampleRate);
+          const nData = this.noiseBuffer.getChannelData(0);
+          for (let i = 0; i < noiseLen; i++) {
+            nData[i] = Math.random() * 2 - 1;
+          }
+
+          const humGain = this.ctx.createGain();
+          humGain.gain.value = 0.032;
+          humGain.connect(this.masterGain);
+
+          [55, 110, 165].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            const g = this.ctx.createGain();
+            g.gain.value = idx === 0 ? 0.65 : idx === 1 ? 0.28 : 0.1;
+            osc.connect(g);
+            g.connect(humGain);
+            osc.start();
+          });
+
+          const airNoise = this.ctx.createBufferSource();
+          airNoise.buffer = this.noiseBuffer;
+          airNoise.loop = true;
+          const airFilter = this.ctx.createBiquadFilter();
+          airFilter.type = "lowpass";
+          airFilter.frequency.value = 230;
+          const airGain = this.ctx.createGain();
+          airGain.gain.value = 0.04;
+          airNoise.connect(airFilter);
+          airFilter.connect(airGain);
+          airGain.connect(this.masterGain);
+          airNoise.start();
+
+          this.initialized = true;
+        }
+
+        setEnabled(enable) {
+          this.enabled = enable;
+          this.muted = !enable;
+          if (enable) {
+            this.init();
+            if (this.ctx && this.ctx.state === "suspended") {
+              this.ctx.resume();
+            }
+          }
+          if (this.masterGain && this.ctx) {
+            const now = this.ctx.currentTime;
+            this.masterGain.gain.cancelScheduledValues(now);
+            this.masterGain.gain.setTargetAtTime(enable ? 0.9 : 0.0, now, 0.18);
+          }
+        }
+
+        toggleMute() {
+          this.setEnabled(!this.enabled);
+          return this.enabled;
+        }
+
+        playStep(inWater) {
+          if (!this.enabled || this.muted || !this.ctx || !this.noiseBuffer) return;
+          const now = this.ctx.currentTime;
+
+          if (!inWater) {
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.frequency.value = 620 + Math.random() * 240;
+            bp.Q.value = 1.8;
+
+            const env = this.ctx.createGain();
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(0.11, now + 0.008);
+            env.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+
+            src.connect(bp);
+            bp.connect(env);
+            env.connect(this.masterGain);
+            env.connect(this.reverbNode);
+
+            src.start(now);
+            src.stop(now + 0.09);
+
+            const tap = this.ctx.createOscillator();
+            tap.type = "triangle";
+            tap.frequency.setValueAtTime(290 + Math.random() * 60, now);
+            tap.frequency.exponentialRampToValueAtTime(110, now + 0.045);
+            const tapGain = this.ctx.createGain();
+            tapGain.gain.setValueAtTime(0.04, now);
+            tapGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+            tap.connect(tapGain);
+            tapGain.connect(this.masterGain);
+            tapGain.connect(this.reverbNode);
+            tap.start(now);
+            tap.stop(now + 0.06);
+          } else {
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.frequency.setValueAtTime(980 + Math.random() * 260, now);
+            bp.frequency.exponentialRampToValueAtTime(340, now + 0.24);
+            bp.Q.value = 1.1;
+
+            const env = this.ctx.createGain();
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(0.15, now + 0.035);
+            env.gain.exponentialRampToValueAtTime(0.0001, now + 0.29);
+
+            src.connect(bp);
+            bp.connect(env);
+            env.connect(this.masterGain);
+            env.connect(this.reverbNode);
+
+            src.start(now);
+            src.stop(now + 0.31);
+
+            const drop = this.ctx.createOscillator();
+            drop.type = "sine";
+            const startF = 1150 + Math.random() * 650;
+            drop.frequency.setValueAtTime(startF, now + 0.05);
+            drop.frequency.exponentialRampToValueAtTime(startF * 1.45, now + 0.11);
+            const dropGain = this.ctx.createGain();
+            dropGain.gain.setValueAtTime(0.0001, now + 0.05);
+            dropGain.gain.linearRampToValueAtTime(0.016, now + 0.065);
+            dropGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+            drop.connect(dropGain);
+            dropGain.connect(this.reverbNode);
+            drop.start(now + 0.05);
+            drop.stop(now + 0.15);
+          }
+        }
+      }
+
+      const audio = new PoolAudioEngine();
+
+      // =========================================================================
+      // 9. PLAYER STATE, STREAMED COLLISION & CONTROLS (DESKTOP + MOBILE)
+      // =========================================================================
+      const EYE_HEIGHT = 1.68;
+      const PLAYER_RADIUS = 0.36;
+      const START_POS = { x: 0, y: EYE_HEIGHT, z: 6.1 };
+
+      const player = {
+        x: START_POS.x,
+        y: START_POS.y,
+        z: START_POS.z,
+        floorY: 0,
+        yaw: 0,
+        pitch: -0.04,
+        vx: 0,
+        vz: 0,
+        inWater: false,
+        walkPhase: 0,
+        lastStepHalfCycle: 0,
+      };
+
+      let gameStarted = false;
+      let isTouchDevice =
+        "ontouchstart" in window || (navigator.maxTouchPoints && navigator.maxTouchPoints > 0);
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const keys = Object.create(null);
+      let isDraggingDesktop = false;
+      let lastMouseX = 0;
+      let lastMouseY = 0;
+
+      const touchZoneLeft = document.getElementById("touchZoneLeft");
+      const touchZoneRight = document.getElementById("touchZoneRight");
+      const joystickBase = document.getElementById("joystickBase");
+      const joystickKnob = document.getElementById("joystickKnob");
+      const touchLookPrompt = document.getElementById("touchLookPrompt");
+
+      const joyState = {
+        touchId: null,
+        originX: 84,
+        originY: window.innerHeight - 96,
+        dx: 0,
+        dy: 0,
+        maxRadius: 44,
+      };
+
+      const lookTouchState = {
+        touchId: null,
+        lastX: 0,
+        lastY: 0,
+      };
+
+      function positionDefaultJoystick() {
+        const defaultX = Math.max(74, Math.min(110, window.innerWidth * 0.14));
+        const defaultY = window.innerHeight - Math.max(88, Math.min(118, window.innerHeight * 0.18));
+        joyState.originX = defaultX;
+        joyState.originY = defaultY;
+        if (joyState.touchId === null) {
+          joystickBase.style.left = `${defaultX}px`;
+          joystickBase.style.top = `${defaultY}px`;
+          joystickKnob.style.transform = "translate(-50%, -50%)";
+        }
+      }
+      positionDefaultJoystick();
+
+      function enableTouchMode() {
+        if (!isTouchDevice) isTouchDevice = true;
+        document.body.classList.add("touch-active");
+        touchLookPrompt.classList.add("visible");
+        document.getElementById("controlHint").classList.remove("visible");
+      }
+
+      if (isTouchDevice) {
+        document.body.classList.add("touch-active");
+      }
+
+      window.addEventListener("keydown", (e) => {
+        keys[e.code] = true;
+      });
+      window.addEventListener("keyup", (e) => {
+        keys[e.code] = false;
+      });
+      window.addEventListener("blur", () => {
+        for (const k in keys) keys[k] = false;
+        isDraggingDesktop = false;
+      });
+
+      const canvasEl = renderer.domElement;
+      canvasEl.addEventListener("click", () => {
+        if (!gameStarted || isTouchDevice) return;
+        if (document.pointerLockElement !== canvasEl && canvasEl.requestPointerLock) {
+          try {
+            const promise = canvasEl.requestPointerLock();
+            if (promise && typeof promise.catch === "function") {
+              promise.catch(() => {});
+            }
+          } catch {
+            // Drag fallback handles look automatically
+          }
+        }
+      });
+
+      canvasEl.addEventListener("mousedown", (e) => {
+        if (!gameStarted || isTouchDevice) return;
+        if (document.pointerLockElement !== canvasEl) {
+          isDraggingDesktop = true;
+          lastMouseX = e.clientX;
+          lastMouseY = e.clientY;
+        }
+      });
+
+      window.addEventListener("mouseup", () => {
+        isDraggingDesktop = false;
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!gameStarted) return;
+        const sensitivity = 0.0022;
+        if (document.pointerLockElement === canvasEl) {
+          player.yaw -= e.movementX * sensitivity;
+          player.pitch -= e.movementY * sensitivity;
+          player.pitch = THREE.MathUtils.clamp(player.pitch, -1.35, 1.35);
+          document.getElementById("controlHint").classList.remove("visible");
+        } else if (isDraggingDesktop) {
+          const dx = e.clientX - lastMouseX;
+          const dy = e.clientY - lastMouseY;
+          lastMouseX = e.clientX;
+          lastMouseY = e.clientY;
+          player.yaw -= dx * sensitivity * 1.35;
+          player.pitch -= dy * sensitivity * 1.35;
+          player.pitch = THREE.MathUtils.clamp(player.pitch, -1.35, 1.35);
+        }
+      });
+
+      touchZoneLeft.addEventListener(
+        "touchstart",
+        (e) => {
+          if (!gameStarted) return;
+          e.preventDefault();
+          enableTouchMode();
+          if (joyState.touchId !== null) return;
+          const t = e.changedTouches[0];
+          joyState.touchId = t.identifier;
+          joyState.originX = t.clientX;
+          joyState.originY = t.clientY;
+          joyState.dx = 0;
+          joyState.dy = 0;
+          joystickBase.style.left = `${t.clientX}px`;
+          joystickBase.style.top = `${t.clientY}px`;
+          joystickBase.classList.add("active");
+          joystickKnob.style.transform = "translate(-50%, -50%)";
+        },
+        { passive: false }
+      );
+
+      touchZoneLeft.addEventListener(
+        "touchmove",
+        (e) => {
+          if (joyState.touchId === null) return;
+          e.preventDefault();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === joyState.touchId) {
+              let ox = t.clientX - joyState.originX;
+              let oy = t.clientY - joyState.originY;
+              const dist = Math.hypot(ox, oy);
+              if (dist > joyState.maxRadius) {
+                ox = (ox / dist) * joyState.maxRadius;
+                oy = (oy / dist) * joyState.maxRadius;
+              }
+              joyState.dx = ox / joyState.maxRadius;
+              joyState.dy = oy / joyState.maxRadius;
+              joystickKnob.style.transform = `translate(calc(-50% + ${ox}px), calc(-50% + ${oy}px))`;
+              break;
+            }
+          }
+        },
+        { passive: false }
+      );
+
+      const endJoystick = (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyState.touchId) {
+            joyState.touchId = null;
+            joyState.dx = 0;
+            joyState.dy = 0;
+            joystickBase.classList.remove("active");
+            positionDefaultJoystick();
+            break;
+          }
+        }
+      };
+      touchZoneLeft.addEventListener("touchend", endJoystick, { passive: false });
+      touchZoneLeft.addEventListener("touchcancel", endJoystick, { passive: false });
+
+      touchZoneRight.addEventListener(
+        "touchstart",
+        (e) => {
+          if (!gameStarted) return;
+          e.preventDefault();
+          enableTouchMode();
+          if (lookTouchState.touchId !== null) return;
+          const t = e.changedTouches[0];
+          lookTouchState.touchId = t.identifier;
+          lookTouchState.lastX = t.clientX;
+          lookTouchState.lastY = t.clientY;
+          touchLookPrompt.classList.remove("visible");
+        },
+        { passive: false }
+      );
+
+      touchZoneRight.addEventListener(
+        "touchmove",
+        (e) => {
+          if (lookTouchState.touchId === null) return;
+          e.preventDefault();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === lookTouchState.touchId) {
+              const dx = t.clientX - lookTouchState.lastX;
+              const dy = t.clientY - lookTouchState.lastY;
+              lookTouchState.lastX = t.clientX;
+              lookTouchState.lastY = t.clientY;
+              const touchSens = 0.0042;
+              player.yaw -= dx * touchSens;
+              player.pitch -= dy * touchSens;
+              player.pitch = THREE.MathUtils.clamp(player.pitch, -1.35, 1.35);
+              break;
+            }
+          }
+        },
+        { passive: false }
+      );
+
+      const endLookTouch = (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === lookTouchState.touchId) {
+            lookTouchState.touchId = null;
+            break;
+          }
+        }
+      };
+      touchZoneRight.addEventListener("touchend", endLookTouch, { passive: false });
+      touchZoneRight.addEventListener("touchcancel", endLookTouch, { passive: false });
+
+      // Fast local-neighborhood collision resolution (only tests nearby chunks)
+      function resolveCollisions() {
+        const pgx = Math.round(player.x / CHUNK_SIZE);
+        const pgz = Math.round(player.z / CHUNK_SIZE);
+
+        for (let pass = 0; pass < 2; pass++) {
+          for (let ox = -1; ox <= 1; ox++) {
+            for (let oz = -1; oz <= 1; oz++) {
+              const chunk = chunks.get(`${pgx + ox},${pgz + oz}`);
+              if (!chunk) continue;
+              const list = chunk.colliders;
+              for (let i = 0; i < list.length; i++) {
+                const c = list[i];
+                const closestX = Math.max(c.minX, Math.min(player.x, c.maxX));
+                const closestZ = Math.max(c.minZ, Math.min(player.z, c.maxZ));
+                const dx = player.x - closestX;
+                const dz = player.z - closestZ;
+                const distSq = dx * dx + dz * dz;
+
+                if (distSq < PLAYER_RADIUS * PLAYER_RADIUS) {
+                  if (distSq > 1e-8) {
+                    const dist = Math.sqrt(distSq);
+                    const push = PLAYER_RADIUS - dist;
+                    player.x += (dx / dist) * push;
+                    player.z += (dz / dist) * push;
+                  } else {
+                    const left = Math.abs(player.x - c.minX);
+                    const right = Math.abs(c.maxX - player.x);
+                    const top = Math.abs(player.z - c.minZ);
+                    const bottom = Math.abs(c.maxZ - player.z);
+                    const m = Math.min(left, right, top, bottom);
+                    if (m === left) player.x = c.minX - PLAYER_RADIUS;
+                    else if (m === right) player.x = c.maxX + PLAYER_RADIUS;
+                    else if (m === top) player.z = c.minZ - PLAYER_RADIUS;
+                    else player.z = c.maxZ + PLAYER_RADIUS;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Samples current chunk floor height (smallest-area nested zone wins cleanly)
+      function sampleFloorState(x, z) {
+        const gx = Math.round(x / CHUNK_SIZE);
+        const gz = Math.round(z / CHUNK_SIZE);
+        const chunk = chunks.get(`${gx},${gz}`);
+        if (!chunk) return { floorY: 0, inWater: false };
+
+        let bestArea = Infinity;
+        let bestFloor = 0;
+        let inWater = false;
+
+        const zones = chunk.floorZones;
+        for (let i = 0; i < zones.length; i++) {
+          const f = zones[i];
+          if (x >= f.minX && x <= f.maxX && z >= f.minZ && z <= f.maxZ) {
+            if (f.area < bestArea || (Math.abs(f.area - bestArea) < 0.01 && f.floorY > bestFloor)) {
+              bestArea = f.area;
+              bestFloor = f.floorY;
+              inWater = f.isWater;
+            }
+          }
+        }
+        return { floorY: bestFloor, inWater };
+      }
+
+      function resetPlayer() {
+        player.x = START_POS.x;
+        player.z = START_POS.z;
+        player.floorY = 0;
+        player.y = EYE_HEIGHT;
+        player.yaw = 0;
+        player.pitch = -0.04;
+        player.vx = 0;
+        player.vz = 0;
+        player.inWater = false;
+        player.walkPhase = 0;
+        player.lastStepHalfCycle = 0;
+        updateChunks(true);
+      }
+
+      function regenerateWorldWithNewSeed() {
+        let nextSeed = 10000 + Math.floor(Math.random() * 90000);
+        if (nextSeed === currentSeed) {
+          nextSeed = ((nextSeed + 137) % 90000) + 10000;
+        }
+        currentSeed = nextSeed;
+        for (const chunk of Array.from(chunks.values())) {
+          unloadChunk(chunk);
+        }
+        updateSeedUI();
+        resetPlayer();
+      }
+
+      // =========================================================================
+      // 10. UI OVERLAY HANDLERS (START SCREEN, SEED, MUTE, RESET)
+      // =========================================================================
+      const startOverlay = document.getElementById("startOverlay");
+      const hudTopRight = document.getElementById("hudTopRight");
+      const seedDisplay = document.getElementById("seedDisplay");
+      const startFootnote = document.getElementById("startFootnote");
+      const controlHint = document.getElementById("controlHint");
+      const newSeedBtn = document.getElementById("newSeedBtn");
+      const muteBtn = document.getElementById("muteBtn");
+      const muteLabel = document.getElementById("muteLabel");
+      const iconSoundOn = document.getElementById("iconSoundOn");
+      const iconSoundOff = document.getElementById("iconSoundOff");
+      const resetBtn = document.getElementById("resetBtn");
+
+      function updateSeedUI() {
+        seedDisplay.textContent = `#${currentSeed}`;
+        startFootnote.textContent = `World #${currentSeed} · WASD + Mouse on desktop · Touch thumbstick & drag on mobile`;
+      }
+
+      function updateMuteUI(soundOn) {
+        muteLabel.textContent = soundOn ? "Sound On" : "Muted";
+        iconSoundOn.style.display = soundOn ? "block" : "none";
+        iconSoundOff.style.display = soundOn ? "none" : "block";
+      }
+
+      function beginExperience(withSound) {
+        gameStarted = true;
+        document.body.classList.add("playing");
+        startOverlay.classList.add("hidden");
+        hudTopRight.classList.add("visible");
+        seedDisplay.classList.add("visible");
+        audio.setEnabled(withSound);
+        updateMuteUI(withSound);
+
+        if (isTouchDevice) {
+          document.body.classList.add("touch-active");
+          touchLookPrompt.classList.add("visible");
+        } else {
+          controlHint.classList.add("visible");
+          setTimeout(() => {
+            controlHint.classList.remove("visible");
+          }, 7000);
+        }
+      }
+
+      const btnExportHtml = document.getElementById("btnExportHtml");
+      const exportStatus = document.getElementById("exportStatus");
+      let exportStatusTimer = null;
+
+      function buildCleanExportHtml() {
+        const clone = document.documentElement.cloneNode(true);
+
+        // Strip any Vite dev-server client/HMR scripts injected into DOM at runtime
+        clone.querySelectorAll("script[src]").forEach((sc) => {
+          const src = sc.getAttribute("src") || "";
+          if (src.includes("/@vite") || src.includes("/@react-refresh") || src.includes("vite/client")) {
+            sc.remove();
+          }
+        });
+
+        const cloneBody = clone.querySelector("body");
+        if (cloneBody) cloneBody.removeAttribute("class");
+
+        const cloneViewport = clone.querySelector("#viewport");
+        if (cloneViewport) cloneViewport.innerHTML = "";
+
+        const cloneSeed = clone.querySelector("#seedDisplay");
+        if (cloneSeed) {
+          cloneSeed.className = "seed-display";
+          cloneSeed.textContent = "#00000";
+        }
+
+        const cloneHud = clone.querySelector("#hudTopRight");
+        if (cloneHud) cloneHud.className = "hud-top-right";
+
+        const cloneSoundOn = clone.querySelector("#iconSoundOn");
+        if (cloneSoundOn) cloneSoundOn.removeAttribute("style");
+        const cloneSoundOff = clone.querySelector("#iconSoundOff");
+        if (cloneSoundOff) cloneSoundOff.style.display = "none";
+        const cloneMuteLabel = clone.querySelector("#muteLabel");
+        if (cloneMuteLabel) cloneMuteLabel.textContent = "Sound On";
+
+        const cloneHint = clone.querySelector("#controlHint");
+        if (cloneHint) cloneHint.className = "control-hint";
+
+        const cloneJoyBase = clone.querySelector("#joystickBase");
+        if (cloneJoyBase) {
+          cloneJoyBase.className = "joystick-base idle-visible";
+          cloneJoyBase.removeAttribute("style");
+        }
+        const cloneJoyKnob = clone.querySelector("#joystickKnob");
+        if (cloneJoyKnob) cloneJoyKnob.removeAttribute("style");
+
+        const cloneTouchPrompt = clone.querySelector("#touchLookPrompt");
+        if (cloneTouchPrompt) cloneTouchPrompt.className = "touch-look-prompt";
+
+        const cloneStartOverlay = clone.querySelector("#startOverlay");
+        if (cloneStartOverlay) cloneStartOverlay.className = "start-overlay";
+
+        const cloneStatus = clone.querySelector("#exportStatus");
+        if (cloneStatus) {
+          cloneStatus.className = "export-status";
+          cloneStatus.textContent = "";
+        }
+
+        const cloneFootnote = clone.querySelector("#startFootnote");
+        if (cloneFootnote) {
+          cloneFootnote.textContent = "WASD + Mouse on desktop · Touch thumbstick & drag on mobile";
+        }
+
+        return "<!doctype html>\n" + clone.outerHTML;
+      }
+
+      function showExportStatus(msg) {
+        exportStatus.textContent = msg;
+        exportStatus.classList.add("visible");
+        if (exportStatusTimer) clearTimeout(exportStatusTimer);
+        exportStatusTimer = setTimeout(() => {
+          exportStatus.classList.remove("visible");
+        }, 3500);
+      }
+
+      btnExportHtml.addEventListener("click", async () => {
+        try {
+          const html = buildCleanExportHtml();
+          const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "chill-pools.html";
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showExportStatus("Exported chill-pools.html");
+        } catch {
+          showExportStatus("Unable to export automatically — copy index.html from project files.");
+        }
+      });
+
+      document.getElementById("btnEnableSound").addEventListener("click", () => beginExperience(true));
+      document.getElementById("btnNoSound").addEventListener("click", () => beginExperience(false));
+
+      newSeedBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        regenerateWorldWithNewSeed();
+      });
+
+      muteBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isNowOn = audio.toggleMute();
+        updateMuteUI(isNowOn);
+      });
+
+      resetBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        resetPlayer();
+      });
+
+      // Initialize initial procedural world around (0, 0)
+      updateSeedUI();
+      updateChunks(true);
+
+      // =========================================================================
+      // 11. ANIMATION LOOP (SOFTWARE-WEBGL PACED + SMOOTH DAMPING + STREAMING)
+      // =========================================================================
+      let lastTime = performance.now();
+      let elapsedTotal = 0;
+
+      function updateMovement(dt) {
+        if (!gameStarted) {
+          const idleBob = reducedMotion ? 0 : Math.sin(elapsedTotal * 0.65) * 0.03;
+          camera.position.set(START_POS.x, START_POS.y + idleBob, START_POS.z);
+          camera.rotation.set(-0.05, Math.sin(elapsedTotal * 0.2) * 0.08, 0);
+          return;
+        }
+
+        let inputForward = 0;
+        let inputStrafe = 0;
+
+        if (keys["KeyW"] || keys["ArrowUp"]) inputForward += 1;
+        if (keys["KeyS"] || keys["ArrowDown"]) inputForward -= 1;
+        if (keys["KeyD"] || keys["ArrowRight"]) inputStrafe += 1;
+        if (keys["KeyA"] || keys["ArrowLeft"]) inputStrafe -= 1;
+
+        if (Math.abs(joyState.dx) > 0.04 || Math.abs(joyState.dy) > 0.04) {
+          inputStrafe += joyState.dx;
+          inputForward -= joyState.dy;
+        }
+
+        const mag = Math.hypot(inputForward, inputStrafe);
+        if (mag > 1) {
+          inputForward /= mag;
+          inputStrafe /= mag;
+        }
+
+        const sinY = Math.sin(player.yaw);
+        const cosY = Math.cos(player.yaw);
+        const dirX = -sinY * inputForward + cosY * inputStrafe;
+        const dirZ = -cosY * inputForward - sinY * inputStrafe;
+
+        const maxSpeed = player.inWater ? 2.18 : 3.35;
+        const targetVx = dirX * maxSpeed;
+        const targetVz = dirZ * maxSpeed;
+
+        player.vx = THREE.MathUtils.damp(player.vx, targetVx, 9.5, dt);
+        player.vz = THREE.MathUtils.damp(player.vz, targetVz, 9.5, dt);
+
+        player.x += player.vx * dt;
+        player.z += player.vz * dt;
+
+        // Stream surrounding chunks dynamically before collision & floor sampling
+        updateChunks(false);
+        resolveCollisions();
+
+        const floorState = sampleFloorState(player.x, player.z);
+        const wasInWater = player.inWater;
+        player.inWater = floorState.inWater;
+        if (player.inWater !== wasInWater && gameStarted) {
+          audio.playStep(true);
+        }
+
+        player.floorY = THREE.MathUtils.damp(player.floorY, floorState.floorY, 11, dt);
+
+        const moveSpeed = Math.hypot(player.vx, player.vz);
+        if (moveSpeed > 0.25) {
+          const strideRate = player.inWater ? 4.4 : 6.1;
+          player.walkPhase += dt * strideRate * Math.min(1.15, moveSpeed / maxSpeed);
+          const halfCycle = Math.floor(player.walkPhase / Math.PI);
+          if (halfCycle !== player.lastStepHalfCycle) {
+            player.lastStepHalfCycle = halfCycle;
+            audio.playStep(player.inWater);
+          }
+        } else {
+          player.vx = Math.abs(player.vx) < 0.01 ? 0 : player.vx;
+          player.vz = Math.abs(player.vz) < 0.01 ? 0 : player.vz;
+        }
+
+        const bobAmp = reducedMotion ? 0 : Math.min(1, moveSpeed / 2.6) * (player.inWater ? 0.022 : 0.028);
+        const bobY = Math.sin(player.walkPhase * 2) * bobAmp;
+        const bobX = Math.cos(player.walkPhase) * bobAmp * 0.35;
+
+        const targetEyeY = player.floorY + EYE_HEIGHT + bobY;
+        player.y = THREE.MathUtils.damp(player.y, targetEyeY, 16, dt);
+
+        camera.position.set(player.x + cosY * bobX, player.y, player.z - sinY * bobX);
+        camera.rotation.set(player.pitch, player.yaw, 0);
+      }
+
+      function animateWater() {
+        waterShaderUniforms.uTime.value = elapsedTotal;
+        waterNormalTexA.offset.x = (elapsedTotal * 0.024) % 1;
+        waterNormalTexA.offset.y = (elapsedTotal * 0.017) % 1;
+      }
+
+      function afterDraw(cb) {
+        const gl = renderer.getContext();
+        const sync = gl.fenceSync && gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        if (!sync) {
+          window.setTimeout(cb, 80);
+          return;
+        }
+        gl.flush();
+        const poll = () => {
+          const state = gl.getSyncParameter(sync, gl.SYNC_STATUS);
+          if (state === gl.UNSIGNALED) {
+            window.setTimeout(poll, 5);
+          } else {
+            gl.deleteSync(sync);
+            window.setTimeout(cb, 80);
+          }
+        };
+        window.setTimeout(poll, 5);
+      }
+
+      function tick() {
+        const now = performance.now();
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        elapsedTotal += dt;
+
+        updateMovement(dt);
+        animateWater();
+        renderer.render(scene, camera);
+
+        if (isSoftwareGl) {
+          afterDraw(tick);
+        } else {
+          requestAnimationFrame(tick);
+        }
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+        positionDefaultJoystick();
+      });
+
+      if (!isSoftwareGl) {
+        renderer.compile(scene, camera);
+      }
+      tick();
+    </script>
+  </body>
+</html>
