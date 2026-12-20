@@ -1,0 +1,8 @@
+{
+  "name": "Ghost Game",
+  "description": "A dark, glassmorphic showcase for Ghost Game by Crafting Table Studio — featuring Chill Block Blast, Pools, Chill Drive, Quiet Rail, and upcoming ad-free browser games.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
