@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f4ed" />
+    <meta name="description" content="A calm little block puzzle. No timer, no ads — just place pieces and find your flow." />
+    <title>Chill Block Blast — a little room to think</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='21' height='21' rx='6' fill='%236e9d91'/%3E%3Crect x='35' y='8' width='21' height='21' rx='6' fill='%23efbd8f'/%3E%3Crect x='8' y='35' width='21' height='21' rx='6' fill='%23c49ac2'/%3E%3Crect x='35' y='35' width='21' height='21' rx='6' fill='%23e6a08d'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script defer src="/game.js"></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Chill Block Blast home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="brand-name">chill<span>blocks</span></span>
+        </a>
+        <div class="top-actions">
+          <button class="audio-toggle" id="musicToggle" type="button" aria-pressed="true" aria-label="Turn music off">
+            <span class="audio-icon" aria-hidden="true">♫</span>
+            <span class="audio-label">Music on</span>
+          </button>
+          <button class="audio-toggle" id="sfxToggle" type="button" aria-pressed="true" aria-label="Turn sound effects off">
+            <span class="audio-icon" aria-hidden="true">♪</span>
+            <span class="audio-label">SFX on</span>
+          </button>
+          <button class="reset-link" id="newBoardButton" type="button">New board <span aria-hidden="true">↻</span></button>
+        </div>
+      </header>
+
+      <main class="game-main">
+        <section class="intro" aria-labelledby="gameTitle">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> A little room to think</div>
+          <h1 id="gameTitle">Chill Block Blast</h1>
+          <p>Place a piece. Clear a line. Take your time.</p>
+        </section>
+
+        <section class="score-strip" aria-label="Your scores">
+          <div class="score-card current-score-card">
+            <span class="score-label">YOUR SCORE</span>
+            <strong id="currentScore" aria-live="polite">0</strong>
+          </div>
+          <div class="score-divider" aria-hidden="true"></div>
+          <div class="score-card best-score-card">
+            <span class="score-label">PERSONAL BEST</span>
+            <strong id="bestScore">0</strong>
+          </div>
+        </section>
+
+        <section class="board-section" aria-label="Puzzle board and pieces">
+          <div class="board-frame">
+            <div class="board" id="gameBoard" role="grid" aria-label="8 by 8 puzzle board"></div>
+          </div>
+          <div class="board-caption"><span class="caption-spark" aria-hidden="true">✳</span><span id="gameHint" aria-live="polite">Pick a piece below to begin</span></div>
+        </section>
+
+        <section class="dock-section" aria-labelledby="dockTitle">
+          <div class="dock-heading">
+            <div>
+              <h2 id="dockTitle">Your pieces</h2>
+              <p>Tap a piece, then tap the board — or drag it over</p>
+            </div>
+            <span class="piece-count" id="pieceCount">3 pieces</span>
+          </div>
+          <div class="piece-dock" id="pieceDock" aria-label="Available pieces"></div>
+          <section class="round-card" id="roundCard" aria-labelledby="roundTitle" hidden>
+            <span class="round-mark" aria-hidden="true">✿</span>
+            <div class="round-copy">
+              <h2 id="roundTitle">Round Complete</h2>
+              <p id="roundMessage">A lovely run. Ready for another?</p>
+            </div>
+            <button class="play-again" id="playAgainButton" type="button">Play again <span aria-hidden="true">→</span></button>
+          </section>
+        </section>
+
+        <p class="studio-badge"><span aria-hidden="true">✳</span> Free to Play <b>•</b> No Ads <b>•</b> Relax &amp; Play</p>
+      </main>
+      <div class="drag-float" id="dragFloat" aria-hidden="true" hidden></div>
+      <audio id="backgroundMusic" src="/chill-block-blast-loop.mp3" preload="none" loop></audio>
+    </div>
+    <div class="audio-permission-backdrop" id="audioPermission" hidden>
+      <section class="audio-permission-card" role="dialog" aria-modal="true" aria-labelledby="audioPermissionTitle" aria-describedby="audioPermissionText" tabindex="-1">
+        <span class="permission-flower" aria-hidden="true">✿</span>
+        <p class="permission-eyebrow">A gentle little soundtrack</p>
+        <h2 id="audioPermissionTitle">Sound &amp; Music</h2>
+        <p class="permission-copy" id="audioPermissionText">Allow gentle sound effects and background music while you play?</p>
+        <div class="permission-actions">
+          <button class="permission-enable" id="enableSoundButton" type="button">Enable Sound</button>
+          <button class="permission-silent" id="playWithoutSoundButton" type="button">Play Without Sound</button>
+        </div>
+        <p class="permission-note">You can change Music and SFX anytime.</p>
+      </section>
+    </div>
+  </body>
+</html>
